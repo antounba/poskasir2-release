@@ -1,0 +1,1 @@
+"""Suppliers master module."""

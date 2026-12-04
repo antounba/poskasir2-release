@@ -1,0 +1,25 @@
+# Contoh konfigurasi Cloudflare Tunnel (/etc/cloudflared/config.yml) untuk POSKasir V2
+# Ganti <TUNNEL_UUID> dan domain sesuai akun Cloudflare Zero Trust Anda.
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  # Domain utama (SPA + /api + /uploads + /api/qris/stream via Nginx port 80)
+  - hostname: pos.domainanda.com
+    service: http://127.0.0.1:80
+    originRequest:
+      noHappyEyeballs: true
+      connectTimeout: 15s
+      keepAliveTimeout: 90s
+      # Penting: jangan buffer chunked SSE di origin Nginx (lihat deploy/nginx/poskasir-v2.conf)
+
+  # Opsional: subdomain API khusus untuk Android Capacitor APK / akses API terpisah
+  - hostname: api-pos.domainanda.com
+    service: http://127.0.0.1:8000
+    originRequest:
+      noHappyEyeballs: true
+      connectTimeout: 15s
+      keepAliveTimeout: 90s
+
+  - service: http_status:404

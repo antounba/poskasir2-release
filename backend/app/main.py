@@ -1,0 +1,91 @@
+"""FastAPI application entrypoint."""
+
+from contextlib import asynccontextmanager
+import json
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
+
+from app.api.router import api_router
+from app.core.config import get_settings
+from app.core.database import get_db
+from app.core.logging import configure_logging
+from app.middleware.request_logging import RequestLoggingMiddleware
+from app.modules.qris.service import process_dana_notify
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    settings = get_settings()
+    settings.validate_runtime_secrets()
+    settings.upload_path.mkdir(parents=True, exist_ok=True)
+    settings.backup_path.mkdir(parents=True, exist_ok=True)
+    yield
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    settings = get_settings()
+    configure_logging()
+
+    app = FastAPI(
+        title="POSKasir V2 API",
+        version=settings.APP_VERSION,
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(RequestLoggingMiddleware)
+    cors_regex = (
+        r"^https?://(localhost|127\.0\.0\.1|[a-z0-9_-]+\.test|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$"
+        if settings.APP_ENV != "production"
+        else None
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_origin_regex=cors_regex,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization", "x-api-key", "x-branch-id"],
+    )
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(_request: Request, exc: HTTPException):
+        if isinstance(exc.detail, dict):
+            return JSONResponse(status_code=exc.status_code, content=exc.detail)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"success": False, "message": str(exc.detail)},
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(_request: Request, exc: RequestValidationError):
+        errors = exc.errors()
+        first_msg = errors[0].get("msg", "Input tidak valid") if errors else "Input tidak valid"
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"success": False, "message": first_msg},
+        )
+
+    @app.post("/v1.0/debit/notify", tags=["QRIS Webhooks"])
+    async def dana_snap_root_notify(
+        request: Request,
+        x_signature: str | None = Header(default=None, alias="x-signature"),
+        db: Session = Depends(get_db),
+    ):
+        """Standard DANA SNAP BI debit notification path outside /api prefix."""
+        raw_body = await request.body()
+        payload = json.loads(raw_body.decode("utf-8") or "{}")
+        process_dana_notify(db, raw_body=raw_body, payload=payload, signature=x_signature)
+        return {"responseCode": "2005600", "responseMessage": "Successful"}
+
+    app.include_router(api_router)
+    settings.upload_path.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=str(settings.upload_path)), name="uploads")
+    return app
+
+
+app = create_app()

@@ -1,0 +1,1 @@
+"""Authentication & admin verification module."""

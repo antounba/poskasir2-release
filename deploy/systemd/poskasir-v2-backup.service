@@ -1,0 +1,14 @@
+[Unit]
+Description=POSKasir V2 Automated PostgreSQL Backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=www
+Group=www
+WorkingDirectory=/www/wwwroot/poskasir_v2/backend
+EnvironmentFile=/www/wwwroot/poskasir_v2/backend/.env
+ExecStart=/www/wwwroot/poskasir_v2/backend/.venv/bin/python scripts/pg_backup_restore.py backup --keep 14
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=poskasir-v2-backup
