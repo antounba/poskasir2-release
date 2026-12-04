@@ -1,10 +1,10 @@
 {
   "version": "2.8.0-v2",
   "latest_version": "2.8.0-v2",
-  "notes": "Initial Release POSKasir V2 (FastAPI + PostgreSQL 16 + Windows Wizard + Offline Auto-Sync)",
-  "release_notes": "Initial Release POSKasir V2 (FastAPI + PostgreSQL 16 + Windows Wizard + Offline Auto-Sync)",
+  "notes": "Set default LICENSE_SERVER_URL to https://sl.arscomcopy.com",
+  "release_notes": "Set default LICENSE_SERVER_URL to https://sl.arscomcopy.com",
   "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.0-v2.zip",
-  "sha256": "b0c4080d452166dde7b918ade3d3d4ea45a155c7e29fc25521d68a1539a0bc06",
+  "sha256": "a2cd466760721348123b81c40570544a008a7e7d7ea503a0fa6216114f5b9f86",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-04T09:54:05.793Z"
+  "released_at": "2026-12-04T10:13:15.620Z"
 }

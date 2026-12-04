@@ -34,7 +34,7 @@ class Settings(BaseSettings):
 
     LICENSE_ENFORCE: bool = False
     LICENSE_TRIAL_DAYS: int = 14
-    LICENSE_SERVER_URL: str = ""
+    LICENSE_SERVER_URL: str = "https://sl.arscomcopy.com"
     LICENSE_MACHINE_SEED: str = ""
     UPDATE_MANIFEST_URL: str = ""
     GITHUB_REPO: str = "antounba/poskasir2-release"
