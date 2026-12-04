@@ -395,7 +395,7 @@ def test_apply_zip_bytes_security_and_preservation(tmp_path):
 def test_app_version_ignores_env_override():
     from app.core.config import Settings
 
-    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.2-v2"
+    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.3-v2"
 
 
 def test_gdrive_backup_with_undecryptable_v1_token(client, db_session):
