@@ -299,3 +299,95 @@ def test_seed_initial_data_is_idempotent():
         assert s.scalar(select(func.count(Customer.id))) == 1
         assert s.scalar(select(func.count(Setting.id))) == 1
 
+
+def test_update_config_auto_heals_v1_and_semver_compare(client, db_session):
+    from fastapi import HTTPException
+    from app.models.integration_models import AppUpdateConfig
+    from app.modules.updates.router import _is_newer_version, _validate_update_url
+
+    # Simulasikan sisa tabel app_update_config hasil restore DB V1 + path Windows
+    cfg = db_session.get(AppUpdateConfig, 1)
+    if cfg is None:
+        cfg = AppUpdateConfig(id=1)
+        db_session.add(cfg)
+    cfg.github_repo = "antounba/poskasir-release"
+    cfg.manifest_url = "https://raw.githubusercontent.com/antounba/poskasir-release/main/manifest.json"
+    cfg.frontend_dist_path = r"D:\laragon\www\poskasir\pos-app\dist"
+    db_session.commit()
+
+    admin_tok = login_token(client, "admin", "admin123")
+    ver_res = client.get("/api/system/version?check=0", headers=auth_headers(admin_tok))
+    assert ver_res.status_code == 200
+    body = ver_res.json()
+    assert body["config"]["github_repo"] == "antounba/poskasir2-release"
+    assert "poskasir2-release" in body["config"]["manifest_url"]
+    assert r"\poskasir\pos-app" not in (body["config"]["frontend_dist_path"] or "")
+
+    assert _is_newer_version("2.7", "2.8.1-v2") is False
+    assert _is_newer_version("2.8.1-v2", "2.8.1-v2") is False
+    assert _is_newer_version("2.8.2-v2", "2.8.1-v2") is True
+    assert _is_newer_version("2.10.0-v2", "2.8.1-v2") is True
+
+    # Pastikan _validate_update_url tetap menolak non-HTTPS dan host selain GitHub
+    for bad_url in ("http://github.com/a/b.zip", "https://evil.example.com/update.zip"):
+        try:
+            _validate_update_url(bad_url)
+            raise AssertionError("Seharusnya menolak URL non-GitHub/non-HTTPS")
+        except HTTPException as exc:
+            assert exc.status_code == 400
+
+
+def test_apply_zip_bytes_security_and_preservation(tmp_path):
+    import hashlib
+    import io
+    import zipfile
+    from fastapi import HTTPException
+    from app.modules.updates.router import _apply_zip_bytes
+
+    app_root = tmp_path / "app"
+    backend_dir = app_root / "backend"
+    dist_dir = app_root / "pos-app" / "dist"
+    (backend_dir / "uploads").mkdir(parents=True)
+    dist_dir.mkdir(parents=True)
+
+    (backend_dir / ".env").write_text("JWT_SECRET=keep-me", encoding="utf-8")
+    (backend_dir / "uploads" / "logo.png").write_bytes(b"png-bytes")
+    (dist_dir / "config.js").write_text("window.__POS_CONFIG__ = { API_URL: 'https://kasir.test/api' };", encoding="utf-8")
+    (dist_dir / ".user.ini").write_text("open_basedir=/www", encoding="utf-8")
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("backend/app/hello.py", "HELLO = 'v2.8.1'\n")
+        zf.writestr("backend/.env", "JWT_SECRET=hacked")
+        zf.writestr("pos-app/dist/index.html", "<html>new</html>")
+        zf.writestr("pos-app/dist/config.js", "window.__POS_CONFIG__ = {};")
+    zip_bytes = buf.getvalue()
+    good_sha = hashlib.sha256(zip_bytes).hexdigest()
+
+    # Checksum salah harus ditolak
+    try:
+        _apply_zip_bytes(zip_bytes, app_root, dist_dir, expected_sha256="0" * 64)
+        raise AssertionError("Checksum salah harus ditolak")
+    except HTTPException as exc:
+        assert exc.status_code == 400
+
+    # Checksum benar menerapkan update tanpa menimpa file sensitif lokal
+    res = _apply_zip_bytes(zip_bytes, app_root, dist_dir, expected_sha256=good_sha)
+    assert res["files_updated"] >= 2
+    assert (backend_dir / "app" / "hello.py").read_text(encoding="utf-8") == "HELLO = 'v2.8.1'\n"
+    assert (dist_dir / "index.html").read_text(encoding="utf-8") == "<html>new</html>"
+    assert (backend_dir / ".env").read_text(encoding="utf-8") == "JWT_SECRET=keep-me"
+    assert (backend_dir / "uploads" / "logo.png").read_bytes() == b"png-bytes"
+    assert "https://kasir.test/api" in (dist_dir / "config.js").read_text(encoding="utf-8")
+    assert (dist_dir / ".user.ini").read_text(encoding="utf-8") == "open_basedir=/www"
+
+    # Arsip dengan Zip Slip harus ditolak
+    evil_buf = io.BytesIO()
+    with zipfile.ZipFile(evil_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("../../evil.txt", "pwn")
+    try:
+        _apply_zip_bytes(evil_buf.getvalue(), app_root, dist_dir)
+        raise AssertionError("Path traversal harus ditolak")
+    except HTTPException as exc:
+        assert exc.status_code == 400
+

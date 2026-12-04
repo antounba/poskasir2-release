@@ -184,7 +184,9 @@ else
   RUN_USER="root"
 fi
 
-chown -R "${RUN_USER}:${RUN_USER}" "$BACKEND_DIR" "$FRONTEND_DIR/dist"
+chown -R "${RUN_USER}:${RUN_USER}" "$BACKEND_DIR"
+chown -R "${RUN_USER}:${RUN_USER}" "$FRONTEND_DIR/dist" 2>/dev/null || true
+chown -R "${RUN_USER}:${RUN_USER}" "$APP_ROOT/deploy" "$APP_ROOT/pos-print-agent" 2>/dev/null || true
 
 echo ""
 echo "[6/7] Memasang Systemd Service & Backup Timer..."
@@ -216,7 +218,7 @@ sed -e "s|pos.domainanda.com|${DOMAIN}|g" \
     "$APP_ROOT/deploy/nginx/poskasir-v2.conf" > "$GENERATED_NGINX"
 
 STATUS_JSON=""
-for i in $(seq 1 8); do
+for i in $(seq 1 20); do
   STATUS_JSON="$(curl -fsS --max-time 2 http://127.0.0.1:8000/api/system/status 2>/dev/null || true)"
   [ -n "$STATUS_JSON" ] && break
   sleep 1
