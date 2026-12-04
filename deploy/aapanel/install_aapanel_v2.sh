@@ -177,8 +177,14 @@ window.__POS_CONFIG__ = {
 EOF
 
 if id www >/dev/null 2>&1; then
-  chown -R www:www "$BACKEND_DIR/uploads" "$BACKEND_DIR/backups" "$FRONTEND_DIR/dist"
+  RUN_USER="www"
+elif id www-data >/dev/null 2>&1; then
+  RUN_USER="www-data"
+else
+  RUN_USER="root"
 fi
+
+chown -R "${RUN_USER}:${RUN_USER}" "$BACKEND_DIR" "$FRONTEND_DIR/dist"
 
 echo ""
 echo "[6/7] Memasang Systemd Service & Backup Timer..."
@@ -187,11 +193,18 @@ BACKUP_SVC_SRC="$APP_ROOT/deploy/systemd/poskasir-v2-backup.service"
 BACKUP_TMR_SRC="$APP_ROOT/deploy/systemd/poskasir-v2-backup.timer"
 
 if command -v systemctl >/dev/null 2>&1 && [ -f "$SERVICE_SRC" ]; then
-  sed "s|/www/wwwroot/poskasir_v2|${APP_ROOT}|g" "$SERVICE_SRC" | sudo tee /etc/systemd/system/poskasir-v2-backend.service >/dev/null
-  sed "s|/www/wwwroot/poskasir_v2|${APP_ROOT}|g" "$BACKUP_SVC_SRC" | sudo tee /etc/systemd/system/poskasir-v2-backup.service >/dev/null
+  sed -e "s|/www/wwwroot/poskasir_v2|${APP_ROOT}|g" \
+      -e "s|^User=www$|User=${RUN_USER}|g" \
+      -e "s|^Group=www$|Group=${RUN_USER}|g" \
+      "$SERVICE_SRC" | sudo tee /etc/systemd/system/poskasir-v2-backend.service >/dev/null
+  sed -e "s|/www/wwwroot/poskasir_v2|${APP_ROOT}|g" \
+      -e "s|^User=www$|User=${RUN_USER}|g" \
+      -e "s|^Group=www$|Group=${RUN_USER}|g" \
+      "$BACKUP_SVC_SRC" | sudo tee /etc/systemd/system/poskasir-v2-backup.service >/dev/null
   sudo cp "$BACKUP_TMR_SRC" /etc/systemd/system/poskasir-v2-backup.timer
   sudo systemctl daemon-reload
-  sudo systemctl enable --now poskasir-v2-backend.service
+  sudo systemctl enable poskasir-v2-backend.service
+  sudo systemctl restart poskasir-v2-backend.service
   sudo systemctl enable --now poskasir-v2-backup.timer
 fi
 
@@ -202,14 +215,23 @@ sed -e "s|pos.domainanda.com|${DOMAIN}|g" \
     -e "s|/www/wwwroot/poskasir_v2|${APP_ROOT}|g" \
     "$APP_ROOT/deploy/nginx/poskasir-v2.conf" > "$GENERATED_NGINX"
 
-sleep 2
-STATUS_JSON="$(curl -fsS --max-time 8 http://127.0.0.1:8000/api/system/status || true)"
+STATUS_JSON=""
+for i in $(seq 1 8); do
+  STATUS_JSON="$(curl -fsS --max-time 2 http://127.0.0.1:8000/api/system/status 2>/dev/null || true)"
+  [ -n "$STATUS_JSON" ] && break
+  sleep 1
+done
 
 echo ""
 echo "=================================================================="
 echo "  INSTALASI SERVER AAPANEL SELESAI!"
 echo "=================================================================="
-echo "Backend Health : ${STATUS_JSON:-'(cek sudo journalctl -u poskasir-v2-backend -n 30)'}"
+echo "Service User   : ${RUN_USER}"
+echo "Backend Health : ${STATUS_JSON:-'(gagal terhubung ke 127.0.0.1:8000)'}"
+if [ -z "$STATUS_JSON" ] && command -v journalctl >/dev/null 2>&1; then
+  echo "--- Log Terakhir poskasir-v2-backend.service ---"
+  sudo journalctl -u poskasir-v2-backend.service -n 25 --no-pager || true
+fi
 echo "Nginx Config   : $GENERATED_NGINX"
 echo ""
 echo "Langkah terakhir di Panel aaPanel:"

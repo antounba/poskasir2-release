@@ -1,10 +1,10 @@
 {
   "version": "2.8.0-v2",
   "latest_version": "2.8.0-v2",
-  "notes": "Support pre-built aaPanel install & idempotent initial admin seed",
-  "release_notes": "Support pre-built aaPanel install & idempotent initial admin seed",
+  "notes": "Fix aaPanel systemd User=www permissions & startup check",
+  "release_notes": "Fix aaPanel systemd User=www permissions & startup check",
   "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.0-v2.zip",
-  "sha256": "86464858c514bb6db5334bdb04ba5089f20451716528438f62de3391e0c882f1",
+  "sha256": "0bff10898dc5c7424ac2de5b896136bb73a29683a16dc0d620f08dbb0c4ab164",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-04T10:32:13.628Z"
+  "released_at": "2026-12-04T11:38:32.340Z"
 }
