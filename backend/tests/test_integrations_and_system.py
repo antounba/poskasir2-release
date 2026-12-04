@@ -276,3 +276,26 @@ def test_backup_restore_selective_reset_gdrive_updates_and_bots(client):
     # WhatsApp webhook ready
     assert client.get("/api/whatsapp/webhook").status_code == 200
     assert get_settings().APP_ENV == "test"
+
+
+def test_seed_initial_data_is_idempotent():
+    from sqlalchemy import create_engine, func, select
+    from sqlalchemy.orm import sessionmaker
+    from app.core.database import Base
+    from app.models.core_models import Branch, Customer, Setting, User
+    from scripts.seed_initial_data import seed_initial_data
+
+    eng = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(eng)
+    LocalSession = sessionmaker(bind=eng)
+    with LocalSession() as s:
+        res1 = seed_initial_data(s, admin_password="custom-init-pass")
+        assert res1["status"] == "SEEDED"
+        assert res1["created"]["admin_user"] is True
+        res2 = seed_initial_data(s, admin_password="different-pass")
+        assert res2["status"] == "ALREADY_INITIALIZED"
+        assert s.scalar(select(func.count(User.id))) == 1
+        assert s.scalar(select(func.count(Branch.id))) == 1
+        assert s.scalar(select(func.count(Customer.id))) == 1
+        assert s.scalar(select(func.count(Setting.id))) == 1
+

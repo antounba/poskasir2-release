@@ -1,10 +1,10 @@
 {
   "version": "2.8.0-v2",
   "latest_version": "2.8.0-v2",
-  "notes": "Set default LICENSE_SERVER_URL to https://sl.arscomcopy.com",
-  "release_notes": "Set default LICENSE_SERVER_URL to https://sl.arscomcopy.com",
+  "notes": "Support pre-built aaPanel install & idempotent initial admin seed",
+  "release_notes": "Support pre-built aaPanel install & idempotent initial admin seed",
   "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.0-v2.zip",
-  "sha256": "a2cd466760721348123b81c40570544a008a7e7d7ea503a0fa6216114f5b9f86",
+  "sha256": "86464858c514bb6db5334bdb04ba5089f20451716528438f62de3391e0c882f1",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-04T10:13:15.620Z"
+  "released_at": "2026-12-04T10:32:13.628Z"
 }

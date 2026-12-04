@@ -124,23 +124,27 @@ EOF
 fi
 
 echo ""
-echo "[3/7] Mengatur konfigurasi frontend production (${DOMAIN})..."
-cat > "$FRONTEND_DIR/.env.production" <<EOF
+echo "[3/7] Mengatur konfigurasi frontend (${DOMAIN})..."
+if [ -f "$FRONTEND_DIR/package.json" ]; then
+  cat > "$FRONTEND_DIR/.env.production" <<EOF
 VITE_API_URL=https://${DOMAIN}/api
 VITE_API_KEY=${API_SECRET_KEY}
 EOF
-chmod 600 "$FRONTEND_DIR/.env.production"
+  chmod 600 "$FRONTEND_DIR/.env.production"
+fi
 
-cat > "$FRONTEND_DIR/public/config.js" <<EOF
+if [ -d "$FRONTEND_DIR/public" ]; then
+  cat > "$FRONTEND_DIR/public/config.js" <<EOF
 // Konfigurasi Runtime POSKasir V2 (digenerate oleh install_aapanel_v2.sh)
 window.__POS_CONFIG__ = {
   API_URL: 'https://${DOMAIN}/api',
   API_KEY: '${API_SECRET_KEY}'
 };
 EOF
+fi
 
 echo ""
-echo "[4/7] Menyiapkan Python virtual environment & migrasi database Alembic..."
+echo "[4/7] Menyiapkan Python virtual environment, migrasi Alembic, & seed awal..."
 cd "$BACKEND_DIR"
 if [ ! -d ".venv" ]; then
   python3 -m venv .venv
@@ -148,13 +152,29 @@ fi
 .venv/bin/pip install --upgrade pip
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m alembic upgrade head
+if [ -f "$BACKEND_DIR/scripts/seed_initial_data.py" ]; then
+  .venv/bin/python scripts/seed_initial_data.py
+fi
 mkdir -p "$BACKEND_DIR/uploads" "$BACKEND_DIR/backups"
 
 echo ""
-echo "[5/7] Membangun Frontend React + Vite (termasuk PWA Offline App Shell)..."
+echo "[5/7] Menyiapkan Frontend Static (dist/)..."
 cd "$FRONTEND_DIR"
-npm ci
-npm run build
+if [ -f "$FRONTEND_DIR/package.json" ] && command -v npm >/dev/null 2>&1; then
+  npm ci
+  npm run build
+else
+  echo "[INFO] Memakai pos-app/dist pre-built dari paket rilis (tidak perlu npm/Node.js di VPS)."
+fi
+
+mkdir -p "$FRONTEND_DIR/dist"
+cat > "$FRONTEND_DIR/dist/config.js" <<EOF
+// Konfigurasi Runtime POSKasir V2 (digenerate oleh install_aapanel_v2.sh)
+window.__POS_CONFIG__ = {
+  API_URL: 'https://${DOMAIN}/api',
+  API_KEY: '${API_SECRET_KEY}'
+};
+EOF
 
 if id www >/dev/null 2>&1; then
   chown -R www:www "$BACKEND_DIR/uploads" "$BACKEND_DIR/backups" "$FRONTEND_DIR/dist"
