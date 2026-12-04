@@ -1,10 +1,10 @@
 {
-  "version": "2.8.1-v2",
-  "latest_version": "2.8.1-v2",
-  "notes": "Perbaikan sumber repo update V2, fitur one-click ZIP auto-update + migrasi Alembic, & kompatibilitas Armbian aaPanel",
-  "release_notes": "Perbaikan sumber repo update V2, fitur one-click ZIP auto-update + migrasi Alembic, & kompatibilitas Armbian aaPanel",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.1-v2.zip",
-  "sha256": "9006896b30fdfdd349a4f3e4e586799eb282cbe2544d3129ab12d7831e82eb2d",
+  "version": "2.8.2-v2",
+  "latest_version": "2.8.2-v2",
+  "notes": "Perbaikan backup Google Drive (token V1), versi API sinkron, updater git-first",
+  "release_notes": "Perbaikan backup Google Drive (token V1), versi API sinkron, updater git-first",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.2-v2.zip",
+  "sha256": "41c63ae8e4e6cb12dd3e5d7731afd918ceac89f933c22a6fa5afe5df35bfb54e",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-04T12:14:23.039Z"
+  "released_at": "2026-12-04T12:25:22.682Z"
 }

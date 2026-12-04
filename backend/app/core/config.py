@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     APP_ENV: str = "development"
-    APP_VERSION: str = "2.8.1-v2"
+    APP_VERSION: str = "2.8.2-v2"
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     GOOGLE_REDIRECT_URI: str = ""
     GOOGLE_TOKEN_ENCRYPTION_KEY: str = ""
     DANA_PUBLIC_KEY: str = ""
+
+    @field_validator("APP_VERSION", mode="before")
+    @classmethod
+    def force_code_version(cls, _value: str) -> str:
+        return cls.model_fields["APP_VERSION"].default
 
     @field_validator("CORS_ORIGINS")
     @classmethod

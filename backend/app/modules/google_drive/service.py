@@ -171,7 +171,22 @@ async def backup_now_to_drive(db: Session) -> dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Akun Google Drive belum terhubung."})
 
     client_id, client_secret, _, _ = _oauth_credentials(db)
-    refresh_token = decrypt_refresh_token(db, row.google_drive_refresh_token)
+    if not (client_id and client_secret):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Konfigurasi OAuth Google Drive belum lengkap."})
+
+    try:
+        refresh_token = decrypt_refresh_token(db, row.google_drive_refresh_token)
+    except Exception as exc:
+        row.google_drive_refresh_token = None
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "success": False,
+                "message": "Token Google Drive lama (dari database V1 / kunci enkripsi berbeda) tidak dapat dibaca. Perbarui Redirect URI lalu klik 'Hubungkan akun lain' untuk menghubungkan ulang akun Google.",
+            },
+        ) from exc
+
     filename = create_json_backup(db, prefix="backup")
     file_bytes = (get_settings().backup_path / filename).read_bytes()
 
@@ -185,9 +200,27 @@ async def backup_now_to_drive(db: Session) -> dict[str, Any]:
                 "grant_type": "refresh_token",
             },
         )
-        access_tok = tok_resp.json().get("access_token")
+        try:
+            tok_data = tok_resp.json()
+        except Exception:
+            tok_data = {}
+        access_tok = tok_data.get("access_token")
         if tok_resp.status_code >= 400 or not access_tok:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Gagal memperbarui access token Google Drive."})
+            err = str(tok_data.get("error") or "").strip()
+            if err in {"invalid_grant", "unauthorized_client", "invalid_client"}:
+                row.google_drive_refresh_token = None
+                db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={
+                        "success": False,
+                        "message": f"Akses Google Drive ditolak ({err}). Silakan klik 'Hubungkan akun lain' untuk menghubungkan ulang.",
+                    },
+                )
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"success": False, "message": f"Gagal memperbarui access token Google Drive ({err or tok_resp.status_code})."},
+            )
 
         metadata: dict[str, Any] = {"name": filename, "mimeType": "application/json"}
         if row.google_drive_folder_id:
@@ -206,7 +239,13 @@ async def backup_now_to_drive(db: Session) -> dict[str, Any]:
             content=body,
         )
         if up_resp.status_code >= 400:
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail={"success": False, "message": "Gagal mengunggah backup ke Google Drive."})
+            err_detail = ""
+            try:
+                err_detail = str(up_resp.json().get("error", {}).get("message") or "").strip()
+            except Exception:
+                err_detail = ""
+            msg = f"Gagal mengunggah backup ke Google Drive ({err_detail})." if err_detail else "Gagal mengunggah backup ke Google Drive."
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail={"success": False, "message": msg})
         up_data = up_resp.json()
 
     row.google_drive_last_backup_at = datetime.now(timezone.utc)

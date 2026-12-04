@@ -89,7 +89,6 @@ if [ ! -f "$BACKEND_DIR/.env" ]; then
   JWT_SECRET="$(openssl rand -hex 32)"
   cat > "$BACKEND_DIR/.env" <<EOF
 APP_ENV=production
-APP_VERSION=2.8.0-v2
 HOST=127.0.0.1
 PORT=8000
 

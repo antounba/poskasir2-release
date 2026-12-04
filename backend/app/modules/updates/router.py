@@ -455,6 +455,21 @@ def route_save_update_config(
     }
 
 
+def _git_pull(app_root: Path) -> tuple[bool, str]:
+    try:
+        git_proc = subprocess.run(
+            ["git", "-c", f"safe.directory={app_root}", "pull", "--ff-only"],
+            cwd=str(app_root),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        msg = (git_proc.stderr or git_proc.stdout or "").strip()
+        return git_proc.returncode == 0, msg or "git pull selesai"
+    except Exception as exc:
+        return False, str(exc)
+
+
 @router.post("/apply-update")
 def route_apply_update(
     body: ApplyUpdateBody,
@@ -476,8 +491,17 @@ def route_apply_update(
     files_updated = 0
     requirements_changed = False
     warnings: list[str] = []
+    req_before = _sha256_file(backend_dir / "requirements.txt")
+    used_git = False
 
-    if body.mode == "zip":
+    if body.mode == "zip" and (app_root / ".git").is_dir():
+        ok_git, git_msg = _git_pull(app_root)
+        if ok_git:
+            used_git = True
+        else:
+            warnings.append(f"git pull gagal ({git_msg}), beralih ke paket ZIP.")
+
+    if body.mode == "zip" and not used_git:
         download_url = (body.download_url or "").strip()
         expected_sha256 = (body.sha256 or "").strip() or None
 
@@ -520,25 +544,22 @@ def route_apply_update(
         files_updated = zip_result["files_updated"]
         requirements_changed = zip_result["requirements_changed"]
         warnings.extend(zip_result["warnings"])
-    else:
+    elif body.mode == "git":
         if not (app_root / ".git").exists():
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={"success": False, "message": "Folder aplikasi tidak menggunakan Git. Gunakan mode update Paket Rilis Resmi (ZIP)."},
             )
-        git_proc = subprocess.run(
-            ["git", "pull", "--ff-only"],
-            cwd=str(app_root),
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        if git_proc.returncode != 0:
-            err_msg = (git_proc.stderr or git_proc.stdout or "git pull gagal").strip()
+        ok_git, git_msg = _git_pull(app_root)
+        if not ok_git:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail={"success": False, "message": f"git pull gagal: {err_msg}", "safetyBackup": safety},
+                detail={"success": False, "message": f"git pull gagal: {git_msg}", "safetyBackup": safety},
             )
+        used_git = True
+
+    if used_git:
+        requirements_changed = req_before != _sha256_file(backend_dir / "requirements.txt")
 
     if requirements_changed:
         try:

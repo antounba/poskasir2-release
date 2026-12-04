@@ -391,3 +391,30 @@ def test_apply_zip_bytes_security_and_preservation(tmp_path):
     except HTTPException as exc:
         assert exc.status_code == 400
 
+
+def test_app_version_ignores_env_override():
+    from app.core.config import Settings
+
+    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.2-v2"
+
+
+def test_gdrive_backup_with_undecryptable_v1_token(client, db_session):
+    from sqlalchemy import select
+    from app.models.core_models import Setting
+
+    row = db_session.scalar(select(Setting).order_by(Setting.id.asc()).limit(1))
+    assert row is not None
+    row.google_client_id = "cid"
+    row.google_client_secret = "sec"
+    row.google_redirect_uri = "https://kasir.test/api/system/google-drive/callback"
+    row.google_drive_refresh_token = "v1-legacy:deadbeef:cafebabe"
+    db_session.commit()
+
+    admin_tok = login_token(client, "admin", "admin123")
+    res = client.post("/api/system/google-drive/backup", headers=auth_headers(admin_tok))
+    assert res.status_code == 400
+    assert "Hubungkan akun lain" in res.json()["message"]
+
+    db_session.refresh(row)
+    assert row.google_drive_refresh_token is None
+
