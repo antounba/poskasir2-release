@@ -1,10 +1,10 @@
 {
-  "version": "2.8.3-v2",
-  "latest_version": "2.8.3-v2",
-  "notes": "Perbaikan tampilan logo & stempel (proxy ^~ /uploads/ aaPanel & normalisasi path gambar)",
-  "release_notes": "Perbaikan tampilan logo & stempel (proxy ^~ /uploads/ aaPanel & normalisasi path gambar)",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.3-v2.zip",
-  "sha256": "e4ed9505545085464427a532f0461a224117d8f5db88fae8a0cd9b33c7f5f851",
+  "version": "2.8.4-v2",
+  "latest_version": "2.8.4-v2",
+  "notes": "Matikan pop-up Translate Chrome/Edge secara permanen di aplikasi & Setup-POSKasir-V2.exe",
+  "release_notes": "Matikan pop-up Translate Chrome/Edge secara permanen di aplikasi & Setup-POSKasir-V2.exe",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.4-v2.zip",
+  "sha256": "3be1d52b10714e30c6b8c16ce0ae3db17e26440e1b60063c112f935aa5e84da7",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-04T12:55:12.028Z"
+  "released_at": "2026-12-05T00:32:22.485Z"
 }
