@@ -1,10 +1,10 @@
 {
-  "version": "2.8.5-v2",
-  "latest_version": "2.8.5-v2",
-  "notes": "Auto-ambil API Key otomatis untuk APK Android (/api/system/client-config + CORS Capacitor)",
-  "release_notes": "Auto-ambil API Key otomatis untuk APK Android (/api/system/client-config + CORS Capacitor)",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.5-v2.zip",
-  "sha256": "eb81b15877d16975710c2431c76d9914fcec089fc1ee638777955ad8dd65bf75",
+  "version": "2.8.6-v2",
+  "latest_version": "2.8.6-v2",
+  "notes": "Fitur ukuran kertas thermal lokal per-perangkat (58mm/80mm/Ikuti Pusat) tanpa mengubah template pusat",
+  "release_notes": "Fitur ukuran kertas thermal lokal per-perangkat (58mm/80mm/Ikuti Pusat) tanpa mengubah template pusat",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.6-v2.zip",
+  "sha256": "1e585e7dc62a56c63b4891b314abd713e338556434120661f2c3a84bd7ca266b",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-06T05:05:03.506Z"
+  "released_at": "2026-12-06T05:24:30.721Z"
 }

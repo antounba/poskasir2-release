@@ -395,7 +395,7 @@ def test_apply_zip_bytes_security_and_preservation(tmp_path):
 def test_app_version_ignores_env_override():
     from app.core.config import Settings
 
-    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.5-v2"
+    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.6-v2"
 
 
 def test_client_config_bootstrap_and_capacitor_cors(client):
