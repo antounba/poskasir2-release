@@ -71,7 +71,7 @@ SQL
 
 DB_EXISTS="$("${PSQL_PREFIX[@]}" -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'")"
 if [ "$DB_EXISTS" != "1" ]; then
-  "${PSQL_PREFIX[@]}" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${DB_NAME}\" OWNER \"${DB_USER}\" ENCODING 'UTF8';"
+  "${PSQL_PREFIX[@]}" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${DB_NAME}\" OWNER \"${DB_USER}\" ENCODING 'UTF8' TEMPLATE template0 LC_COLLATE 'C' LC_CTYPE 'C';"
 fi
 
 echo "[OK] Database '${DB_NAME}' & user '${DB_USER}' siap."

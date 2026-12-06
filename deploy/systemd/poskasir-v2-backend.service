@@ -25,7 +25,7 @@ TimeoutStopSec=30
 KillSignal=SIGINT
 
 NoNewPrivileges=true
-PrivateTmp=true
+# PrivateTmp dinonaktifkan demi kompatibilitas kontainer LXC (Proxmox/OpenVZ) yang membatasi mount namespace
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=poskasir-v2-backend
