@@ -1,10 +1,10 @@
 {
-  "version": "2.8.6-v2",
-  "latest_version": "2.8.6-v2",
-  "notes": "Fitur ukuran kertas thermal lokal per-perangkat (58mm/80mm/Ikuti Pusat) tanpa mengubah template pusat",
-  "release_notes": "Fitur ukuran kertas thermal lokal per-perangkat (58mm/80mm/Ikuti Pusat) tanpa mengubah template pusat",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.6-v2.zip",
-  "sha256": "1e585e7dc62a56c63b4891b314abd713e338556434120661f2c3a84bd7ca266b",
+  "version": "2.8.7-v2",
+  "latest_version": "2.8.7-v2",
+  "notes": "Perbaikan jam transaksi WIB aktual (tidak lagi 07.00 WIB) & konfirmasi saat menutup jendela aplikasi Windows",
+  "release_notes": "Perbaikan jam transaksi WIB aktual (tidak lagi 07.00 WIB) & konfirmasi saat menutup jendela aplikasi Windows",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.7-v2.zip",
+  "sha256": "3f95d7f99d32efe5bc2bf9365006cf7325307b1a2c4e6659713371f0846bc6ed",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-06T05:24:30.721Z"
+  "released_at": "2026-12-06T07:27:22.930Z"
 }

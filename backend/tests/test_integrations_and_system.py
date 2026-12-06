@@ -395,7 +395,34 @@ def test_apply_zip_bytes_security_and_preservation(tmp_path):
 def test_app_version_ignores_env_override():
     from app.core.config import Settings
 
-    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.6-v2"
+    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.7-v2"
+
+
+def test_sale_date_only_uses_current_wib_clock_not_0700():
+    from datetime import datetime, timedelta, timezone
+    from app.modules.sales.service import _parse_datetime
+
+    wib = timezone(timedelta(hours=7))
+
+    # Explicit ISO dengan offset +07:00 dikonversi tepat ke UTC
+    dt_iso = _parse_datetime("2026-12-05T14:35:20+07:00")
+    assert dt_iso == datetime(2026, 12, 5, 7, 35, 20, tzinfo=timezone.utc)
+
+    # Naive datetime dianggap WIB (+07:00), bukan UTC mentah
+    dt_naive = _parse_datetime("2026-12-05 14:35:20")
+    assert dt_naive == datetime(2026, 12, 5, 7, 35, 20, tzinfo=timezone.utc)
+
+    # Date-only saat edit dengan tanggal lokal WIB sama harus mempertahankan jam asli transaksi
+    original = datetime(2026, 12, 5, 8, 12, 45, tzinfo=timezone.utc)  # 15:12:45 WIB
+    dt_edit_same = _parse_datetime("2026-12-05", fallback_existing=original)
+    assert dt_edit_same == original
+
+    # Date-only transaksi baru menggunakan jam WIB aktual (bukan 00:00:00 UTC = 07:00 WIB)
+    now_wib = datetime.now(wib)
+    dt_new = _parse_datetime("2026-12-05")
+    dt_new_wib = dt_new.astimezone(wib)
+    assert dt_new_wib.date().isoformat() == "2026-12-05"
+    assert abs((dt_new_wib.hour * 60 + dt_new_wib.minute) - (now_wib.hour * 60 + now_wib.minute)) <= 1
 
 
 def test_client_config_bootstrap_and_capacitor_cors(client):

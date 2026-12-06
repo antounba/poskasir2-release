@@ -1,6 +1,6 @@
 """Sales business logic: checkout, idempotency, branch isolation, edit/void, and history."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from fastapi import HTTPException, status
 from sqlalchemy import desc, select
@@ -23,21 +23,50 @@ def _dec(val, default: str = "0.00") -> Decimal:
         return Decimal(default)
 
 
-def _parse_datetime(raw: str | None) -> datetime:
+_WIB_TZ = timezone(timedelta(hours=7))
+
+
+def _parse_datetime(raw: str | None, *, fallback_existing: datetime | None = None) -> datetime:
     if not raw or not str(raw).strip():
-        return datetime.now(timezone.utc)
+        return fallback_existing or datetime.now(timezone.utc)
     text = str(raw).strip()
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+
+    # Date-only ("YYYY-MM-DD") dari <input type="date">:
+    # Jangan jadikan 00:00:00 UTC (tampil 07.00 WIB). Pertahankan jam lama saat edit tanggal yang sama,
+    # atau gabungkan dengan jam WIB aktual saat transaksi baru / tanggal diubah.
+    try:
+        parsed_date = datetime.strptime(text, "%Y-%m-%d").date()
+        if fallback_existing is not None:
+            existing_utc = fallback_existing if fallback_existing.tzinfo else fallback_existing.replace(tzinfo=timezone.utc)
+            if existing_utc.astimezone(_WIB_TZ).date() == parsed_date:
+                return existing_utc
+        now_wib = datetime.now(_WIB_TZ)
+        combined_wib = datetime(
+            parsed_date.year,
+            parsed_date.month,
+            parsed_date.day,
+            now_wib.hour,
+            now_wib.minute,
+            now_wib.second,
+            tzinfo=_WIB_TZ,
+        )
+        return combined_wib.astimezone(timezone.utc)
+    except ValueError:
+        pass
+
+    # Naive datetime ("YYYY-MM-DD HH:MM:SS" / "YYYY-MM-DDTHH:MM:SS") dianggap waktu lokal WIB (+07:00)
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
         try:
             dt = datetime.strptime(text, fmt)
-            return dt.replace(tzinfo=timezone.utc)
+            return dt.replace(tzinfo=_WIB_TZ).astimezone(timezone.utc)
         except ValueError:
             continue
+
     try:
         dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=_WIB_TZ).astimezone(timezone.utc)
     except ValueError:
-        return datetime.now(timezone.utc)
+        return fallback_existing or datetime.now(timezone.utc)
 
 
 def generate_next_invoice(db: Session, branch_id: int) -> str:
@@ -348,7 +377,7 @@ def update_sale(db: Session, sale_id: int, payload: dict, branch_id: int, actor:
     if payload.get("keterangan") is not None:
         sale.keterangan = payload.get("keterangan")
     if payload.get("tanggal"):
-        sale.created_at = _parse_datetime(payload.get("tanggal"))
+        sale.created_at = _parse_datetime(payload.get("tanggal"), fallback_existing=sale.created_at)
 
     record_audit(
         db,
