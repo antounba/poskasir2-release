@@ -186,6 +186,9 @@ fi
 chown -R "${RUN_USER}:${RUN_USER}" "$BACKEND_DIR"
 chown -R "${RUN_USER}:${RUN_USER}" "$FRONTEND_DIR/dist" 2>/dev/null || true
 chown -R "${RUN_USER}:${RUN_USER}" "$APP_ROOT/deploy" "$APP_ROOT/pos-print-agent" 2>/dev/null || true
+if [ -d "$APP_ROOT/.git" ]; then
+  chown -R "${RUN_USER}:${RUN_USER}" "$APP_ROOT/.git" 2>/dev/null || true
+fi
 
 echo ""
 echo "[6/7] Memasang Systemd Service & Backup Timer..."

@@ -395,7 +395,7 @@ def test_apply_zip_bytes_security_and_preservation(tmp_path):
 def test_app_version_ignores_env_override():
     from app.core.config import Settings
 
-    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.8-v2"
+    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.9-v2"
 
 
 def test_sale_date_only_uses_current_wib_clock_not_0700():

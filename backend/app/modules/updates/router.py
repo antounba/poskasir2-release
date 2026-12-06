@@ -249,13 +249,24 @@ def _apply_zip_bytes(
     with zf_ctx as zf, tempfile.TemporaryDirectory(prefix="poskasir_upd_") as tmp_dir:
         tmp_path = Path(tmp_dir).resolve()
         for member in zf.infolist():
-            target_path = (tmp_path / member.filename).resolve()
+            norm_name = member.filename.replace("\\", "/")
+            if not norm_name or norm_name.startswith("/"):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"success": False, "message": "Arsip ZIP tidak valid (path absolut terdeteksi)."},
+                )
+            target_path = (tmp_path / norm_name).resolve()
             if not target_path.is_relative_to(tmp_path):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail={"success": False, "message": "Arsip ZIP tidak valid (path traversal terdeteksi)."},
                 )
-        zf.extractall(tmp_path)
+            if member.is_dir() or norm_name.endswith("/"):
+                target_path.mkdir(parents=True, exist_ok=True)
+            else:
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(member, "r") as src_fp, open(target_path, "wb") as dst_fp:
+                    shutil.copyfileobj(src_fp, dst_fp)
 
         payload_root = _detect_zip_payload_root(tmp_path)
         backend_dir = app_root / "backend"
