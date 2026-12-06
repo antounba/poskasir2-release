@@ -395,7 +395,19 @@ def test_apply_zip_bytes_security_and_preservation(tmp_path):
 def test_app_version_ignores_env_override():
     from app.core.config import Settings
 
-    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.4-v2"
+    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.5-v2"
+
+
+def test_client_config_bootstrap_and_capacitor_cors(client):
+    res_json = client.get("/api/system/client-config", headers={"Origin": "http://localhost"})
+    assert res_json.status_code == 200
+    assert res_json.json()["success"] is True
+    assert res_json.json()["apiKey"] == "test-api-key-1234567890"
+    assert res_json.headers.get("access-control-allow-origin") in ("*", "http://localhost")
+
+    res_js = client.get("/config.js")
+    assert res_js.status_code == 200
+    assert "test-api-key-1234567890" in res_js.text
 
 
 def test_gdrive_backup_with_undecryptable_v1_token(client, db_session):

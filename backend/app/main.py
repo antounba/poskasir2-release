@@ -5,7 +5,7 @@ import json
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
@@ -43,9 +43,15 @@ def create_app() -> FastAPI:
         if settings.APP_ENV != "production"
         else None
     )
+    effective_origins = list(settings.cors_origin_list)
+    if "*" not in effective_origins:
+        for native_origin in ("http://localhost", "https://localhost", "capacitor://localhost"):
+            if native_origin not in effective_origins:
+                effective_origins.append(native_origin)
+
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
+        allow_origins=effective_origins,
         allow_origin_regex=cors_regex,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -81,6 +87,21 @@ def create_app() -> FastAPI:
         payload = json.loads(raw_body.decode("utf-8") or "{}")
         process_dana_notify(db, raw_body=raw_body, payload=payload, signature=x_signature)
         return {"responseCode": "2005600", "responseMessage": "Successful"}
+
+    @app.get("/config.js", include_in_schema=False)
+    async def runtime_client_config_js():
+        """Serve runtime frontend/APK client bootstrap config (same as dist/config.js)."""
+        payload = (
+            "window.__POS_CONFIG__ = {\n"
+            "  API_URL: '',\n"
+            f"  API_KEY: {json.dumps(settings.API_SECRET_KEY or '')}\n"
+            "};\n"
+        )
+        return Response(
+            content=payload,
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+        )
 
     app.include_router(api_router)
     settings.upload_path.mkdir(parents=True, exist_ok=True)

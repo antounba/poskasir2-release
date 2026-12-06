@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.dependencies import verify_api_key
 from app.modules.audit_logs.router import router as audit_logs_router
@@ -54,6 +55,15 @@ def system_status(db: Session = Depends(get_db)):
 def system_ping():
     """Lightweight connectivity ping for frontend login fallback."""
     return {"success": True, "status": "online"}
+
+
+@api_router.get("/system/client-config", tags=["System"])
+def system_client_config():
+    """Public client bootstrap config (same API key already exposed via dist/config.js)."""
+    return {
+        "success": True,
+        "apiKey": get_settings().API_SECRET_KEY or "",
+    }
 
 
 @api_router.get("/system/auth-check", tags=["System"], dependencies=[Depends(verify_api_key)])

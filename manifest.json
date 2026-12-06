@@ -1,10 +1,10 @@
 {
-  "version": "2.8.4-v2",
-  "latest_version": "2.8.4-v2",
-  "notes": "Matikan pop-up Translate Chrome/Edge secara permanen di aplikasi & Setup-POSKasir-V2.exe",
-  "release_notes": "Matikan pop-up Translate Chrome/Edge secara permanen di aplikasi & Setup-POSKasir-V2.exe",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.4-v2.zip",
-  "sha256": "3be1d52b10714e30c6b8c16ce0ae3db17e26440e1b60063c112f935aa5e84da7",
+  "version": "2.8.5-v2",
+  "latest_version": "2.8.5-v2",
+  "notes": "Auto-ambil API Key otomatis untuk APK Android (/api/system/client-config + CORS Capacitor)",
+  "release_notes": "Auto-ambil API Key otomatis untuk APK Android (/api/system/client-config + CORS Capacitor)",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.5-v2.zip",
+  "sha256": "eb81b15877d16975710c2431c76d9914fcec089fc1ee638777955ad8dd65bf75",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-05T00:32:22.485Z"
+  "released_at": "2026-12-06T05:05:03.506Z"
 }
