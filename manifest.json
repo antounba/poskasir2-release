@@ -1,10 +1,10 @@
 {
-  "version": "2.8.7-v2",
-  "latest_version": "2.8.7-v2",
-  "notes": "Perbaikan jam transaksi WIB aktual (tidak lagi 07.00 WIB) & konfirmasi saat menutup jendela aplikasi Windows",
-  "release_notes": "Perbaikan jam transaksi WIB aktual (tidak lagi 07.00 WIB) & konfirmasi saat menutup jendela aplikasi Windows",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.7-v2.zip",
-  "sha256": "3f95d7f99d32efe5bc2bf9365006cf7325307b1a2c4e6659713371f0846bc6ed",
+  "version": "2.8.8-v2",
+  "latest_version": "2.8.8-v2",
+  "notes": "Auto Stok ON otomatis saat ubah qty keranjang, sembunyikan badge update di APK Android, & konfirmasi SweetAlert2 tutup aplikasi",
+  "release_notes": "Auto Stok ON otomatis saat ubah qty keranjang, sembunyikan badge update di APK Android, & konfirmasi SweetAlert2 tutup aplikasi",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.8-v2.zip",
+  "sha256": "1f361c441757c91cb2c7f5d331d46943e11d88b22206dfea62cdce29eee18a8f",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-06T07:27:22.930Z"
+  "released_at": "2026-12-06T07:59:41.802Z"
 }
