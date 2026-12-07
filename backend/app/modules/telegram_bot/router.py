@@ -35,6 +35,7 @@ class TelegramSettingsBody(BaseModel):
     bot_token: str | None = None
     gemini_api_key: str | None = None
     clear_gemini_key: bool = False
+    webhook_url: str | None = None
     menus: Any = None
 
 
@@ -147,6 +148,7 @@ def route_get_telegram_settings(
             "has_gemini_api_key": bool(row.gemini_api_key),
             "gemini_api_key_masked": mask_token(row.gemini_api_key),
             "webhook_secret": row.webhook_secret or "",
+            "webhook_url": row.webhook_url or "",
             "menus": parse_menus(row.menus_json),
         },
     }
@@ -167,6 +169,8 @@ async def route_save_telegram_settings(
         row.gemini_api_key = None
     elif body.gemini_api_key and body.gemini_api_key.strip():
         row.gemini_api_key = body.gemini_api_key.strip()
+    if body.webhook_url is not None:
+        row.webhook_url = body.webhook_url.strip()[:500] or None
 
     menus = normalize_menus(body.menus) if body.menus is not None else parse_menus(row.menus_json)
     row.menus_json = menus
@@ -181,7 +185,7 @@ async def route_save_telegram_settings(
             if commands_synced
             else "Pengaturan Telegram Bot & menu dinamis berhasil disimpan!"
         ),
-        "data": {"menus": menus, "commandsSynced": commands_synced},
+        "data": {"menus": menus, "webhook_url": row.webhook_url or "", "commandsSynced": commands_synced},
     }
 
 
@@ -193,7 +197,7 @@ async def route_register_telegram_webhook(
 ):
     row = _ensure_telegram(db)
     token = re.sub(r"\s+", "", str(body.bot_token or row.bot_token or ""))
-    url = body.webhookUrl.strip()
+    url = (body.webhookUrl or row.webhook_url or "").strip()
     if not token:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Simpan dulu Telegram Bot Token."})
     if not re.fullmatch(r"\d+:[A-Za-z0-9_-]{20,}", token):
@@ -205,10 +209,16 @@ async def route_register_telegram_webhook(
             },
         )
     if not url.startswith("https://"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "URL Webhook Telegram wajib HTTPS."})
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "URL Webhook Telegram wajib HTTPS (contoh: https://domain-anda.com/api/telegram/webhook)."})
 
+    changed = False
     if body.bot_token and token != row.bot_token:
         row.bot_token = token
+        changed = True
+    if url != (row.webhook_url or ""):
+        row.webhook_url = url[:500]
+        changed = True
+    if changed:
         db.commit()
 
     async with httpx.AsyncClient(timeout=15.0) as client:

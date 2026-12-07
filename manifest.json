@@ -1,10 +1,10 @@
 {
-  "version": "2.8.13-v2",
-  "latest_version": "2.8.13-v2",
-  "notes": "Perbaikan penuh Bot Telegram, WhatsApp, dan AI Gemini agar 100% sesuai Versi 1: menu dinamis & tombol keyboard persisten, sinkronisasi setMyCommands, mode interaktif (Cari Barang, Cashbon, Faktur), /cekai, dan Gemini AI tool-planner 2 tahap.",
-  "release_notes": "Perbaikan penuh Bot Telegram, WhatsApp, dan AI Gemini agar 100% sesuai Versi 1: menu dinamis & tombol keyboard persisten, sinkronisasi setMyCommands, mode interaktif (Cari Barang, Cashbon, Faktur), /cekai, dan Gemini AI tool-planner 2 tahap.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.13-v2.zip",
-  "sha256": "12c2fea3f4c556adb2d4409df83a78267ab638f38d4d416649e1167c9b7d122a",
+  "version": "2.8.14-v2",
+  "latest_version": "2.8.14-v2",
+  "notes": "URL Webhook Telegram kini dapat diedit dan disimpan permanen di database (mendukung domain HTTPS publik walau diakses dari jaringan lokal).",
+  "release_notes": "URL Webhook Telegram kini dapat diedit dan disimpan permanen di database (mendukung domain HTTPS publik walau diakses dari jaringan lokal).",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.14-v2.zip",
+  "sha256": "1852135811e4e4b37f797282fde90677366ce7980874178adda33d409582f96b",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-07T12:32:11.375Z"
+  "released_at": "2026-12-07T12:48:55.378Z"
 }

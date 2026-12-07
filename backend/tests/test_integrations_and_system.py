@@ -395,7 +395,7 @@ def test_apply_zip_bytes_security_and_preservation(tmp_path):
 def test_app_version_ignores_env_override():
     from app.core.config import Settings
 
-    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.13-v2"
+    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.14-v2"
 
 
 def test_sale_date_only_uses_current_wib_clock_not_0700():
@@ -466,10 +466,19 @@ def test_telegram_and_ai_assistant_v1_menu_parity(client, db_session):
     admin_tok = login_token(client, "admin", "admin123")
     admin_h = auth_headers(admin_tok)
 
-    # Default menus returned when empty
+    # Default menus returned when empty + webhook_url persists across saves
     tg_get = client.get("/api/telegram/settings", headers=admin_h).json()["data"]
     assert len(tg_get["menus"]) == len(DEFAULT_BOT_MENUS)
     assert tg_get["menus"][0]["command"] == "omzet"
+
+    wh_save = client.put(
+        "/api/telegram/settings",
+        headers=admin_h,
+        json={"enabled": True, "allowed_chat_ids": "1001", "webhook_url": "https://pos.arscomcopy.com/api/telegram/webhook"},
+    )
+    assert wh_save.status_code == 200
+    assert wh_save.json()["data"]["webhook_url"] == "https://pos.arscomcopy.com/api/telegram/webhook"
+    assert client.get("/api/telegram/settings", headers=admin_h).json()["data"]["webhook_url"] == "https://pos.arscomcopy.com/api/telegram/webhook"
 
     # Reply keyboard builds 2-column persistent buttons
     kb = build_reply_keyboard(tg_get["menus"])

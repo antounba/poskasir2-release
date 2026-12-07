@@ -206,6 +206,7 @@ class TelegramBotSetting(Base):
     allowed_chat_ids: Mapped[str | None] = mapped_column(Text, nullable=True)
     gemini_api_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     webhook_secret: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    webhook_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     menus_json: Mapped[dict | list | None] = mapped_column(JSONBType, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 

@@ -23,10 +23,15 @@ def _ensure_runtime_columns() -> None:
     try:
         with engine.begin() as conn:
             inspector = sa_inspect(conn)
-            if "item_products" in inspector.get_table_names():
+            tables = set(inspector.get_table_names())
+            if "item_products" in tables:
                 cols = {col["name"] for col in inspector.get_columns("item_products")}
                 if "tipe_harga" not in cols:
                     conn.execute(text("ALTER TABLE item_products ADD COLUMN tipe_harga VARCHAR(40)"))
+            if "telegram_bot_settings" in tables:
+                tg_cols = {col["name"] for col in inspector.get_columns("telegram_bot_settings")}
+                if "webhook_url" not in tg_cols:
+                    conn.execute(text("ALTER TABLE telegram_bot_settings ADD COLUMN webhook_url VARCHAR(500)"))
     except Exception:
         # Never block startup if DB is managed externally or read-only during tests
         pass
