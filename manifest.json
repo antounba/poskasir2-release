@@ -1,10 +1,10 @@
 {
-  "version": "2.8.12-v2",
-  "latest_version": "2.8.12-v2",
-  "notes": "Penyesuaian Datasheet untuk 3 skema harga (Satuan, Grosir/Qty dengan modal editor cepat, Level 1 & Level 2) + kolom Keterangan; perbaikan pencarian Tabel & Datasheet mencakup Kode Item, Barcode, Nama Barang, dan Keterangan.",
-  "release_notes": "Penyesuaian Datasheet untuk 3 skema harga (Satuan, Grosir/Qty dengan modal editor cepat, Level 1 & Level 2) + kolom Keterangan; perbaikan pencarian Tabel & Datasheet mencakup Kode Item, Barcode, Nama Barang, dan Keterangan.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.12-v2.zip",
-  "sha256": "7e11697305d97167f905b6c9253f79a9da36ccbc9c55a447587427bb2d130cd6",
+  "version": "2.8.13-v2",
+  "latest_version": "2.8.13-v2",
+  "notes": "Perbaikan penuh Bot Telegram, WhatsApp, dan AI Gemini agar 100% sesuai Versi 1: menu dinamis & tombol keyboard persisten, sinkronisasi setMyCommands, mode interaktif (Cari Barang, Cashbon, Faktur), /cekai, dan Gemini AI tool-planner 2 tahap.",
+  "release_notes": "Perbaikan penuh Bot Telegram, WhatsApp, dan AI Gemini agar 100% sesuai Versi 1: menu dinamis & tombol keyboard persisten, sinkronisasi setMyCommands, mode interaktif (Cari Barang, Cashbon, Faktur), /cekai, dan Gemini AI tool-planner 2 tahap.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.13-v2.zip",
+  "sha256": "12c2fea3f4c556adb2d4409df83a78267ab638f38d4d416649e1167c9b7d122a",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-07T10:38:32.572Z"
+  "released_at": "2026-12-07T12:32:11.375Z"
 }

@@ -395,7 +395,7 @@ def test_apply_zip_bytes_security_and_preservation(tmp_path):
 def test_app_version_ignores_env_override():
     from app.core.config import Settings
 
-    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.12-v2"
+    assert Settings(APP_VERSION="2.8.0-v2").APP_VERSION == "2.8.13-v2"
 
 
 def test_sale_date_only_uses_current_wib_clock_not_0700():
@@ -456,4 +456,124 @@ def test_gdrive_backup_with_undecryptable_v1_token(client, db_session):
 
     db_session.refresh(row)
     assert row.google_drive_refresh_token is None
+
+
+def test_telegram_and_ai_assistant_v1_menu_parity(client, db_session):
+    import asyncio
+    from app.integrations.bot_assistant import DEFAULT_BOT_MENUS, resolve_bot_reply
+    from app.modules.telegram_bot.router import build_reply_keyboard
+
+    admin_tok = login_token(client, "admin", "admin123")
+    admin_h = auth_headers(admin_tok)
+
+    # Default menus returned when empty
+    tg_get = client.get("/api/telegram/settings", headers=admin_h).json()["data"]
+    assert len(tg_get["menus"]) == len(DEFAULT_BOT_MENUS)
+    assert tg_get["menus"][0]["command"] == "omzet"
+
+    # Reply keyboard builds 2-column persistent buttons
+    kb = build_reply_keyboard(tg_get["menus"])
+    assert kb["resize_keyboard"] is True
+    assert kb["is_persistent"] is True
+    assert kb["keyboard"][0][0]["text"] == "📊 Omzet Hari Ini"
+
+    # Add a product for interactive product search test
+    client.post(
+        "/api/products/item-mahir",
+        headers=admin_h,
+        json={
+            "dataUmum": {"tipe_item": "Barang", "nama_item": "Kertas HVS A4 Sidu", "jenis": "ATK", "merek": "Sidu"},
+            "satuanList": [{"nama_satuan": "Rim", "konversi": 1, "barcode": "899111222", "harga_pokok": 45000, "is_default_unit": 1}],
+            "skemaHarga": {"tipeHarga": "Berdasarkan Satuan", "hargaJualList": [{"unit_name": "Rim", "harga_jual": 55000}]},
+        },
+    )
+
+    chat_modes: dict[str, str] = {}
+
+    async def _run():
+        # Ketik "menu" harus mengembalikan daftar menu V1 lengkap (bukan ringkasan omzet)
+        menu_reply = await resolve_bot_reply(
+            db_session,
+            text="menu",
+            sender_key="tg-1001",
+            menus=DEFAULT_BOT_MENUS,
+            gemini_api_key="dummy-key",
+            chat_mode_map=chat_modes,
+            style="html",
+            id_label="Chat ID Anda",
+            id_value="1001",
+        )
+        assert "Asisten POS Kasir (Read-Only)" in menu_reply
+        assert "Daftar Menu &amp; Perintah:" in menu_reply
+        assert "📊 Omzet Hari Ini" in menu_reply
+        assert "⚠️ Stok Menipis" in menu_reply
+        assert "💳 Daftar Cashbon" in menu_reply
+        assert "🔍 Cari Barang" in menu_reply
+        assert "🧾 Cari Faktur" in menu_reply
+        assert "AI Gemini Aktif" in menu_reply
+
+        # Klik tombol Cari Barang -> masuk mode product -> ketik nama barang
+        prompt_prod = await resolve_bot_reply(
+            db_session,
+            text="🔍 Cari Barang",
+            sender_key="tg-1001",
+            menus=DEFAULT_BOT_MENUS,
+            gemini_api_key=None,
+            chat_mode_map=chat_modes,
+            style="html",
+        )
+        assert "Mode Cari Barang" in prompt_prod or "Silakan ketik" in prompt_prod
+        assert chat_modes.get("tg-1001") == "product"
+
+        search_reply = await resolve_bot_reply(
+            db_session,
+            text="kertas a4",
+            sender_key="tg-1001",
+            menus=DEFAULT_BOT_MENUS,
+            gemini_api_key=None,
+            chat_mode_map=chat_modes,
+            style="html",
+        )
+        assert "Kertas HVS A4 Sidu" in search_reply
+        assert "Rp 55.000" in search_reply
+
+        # Tombol Omzet Hari Ini
+        omzet_reply = await resolve_bot_reply(
+            db_session,
+            text="📊 Omzet Hari Ini",
+            sender_key="tg-1001",
+            menus=DEFAULT_BOT_MENUS,
+            gemini_api_key=None,
+            chat_mode_map=chat_modes,
+            style="html",
+        )
+        assert "Ringkasan Penjualan Hari Ini" in omzet_reply
+
+        # /cekai tanpa key
+        cekai_reply = await resolve_bot_reply(
+            db_session,
+            text="/cekai",
+            sender_key="tg-1001",
+            menus=DEFAULT_BOT_MENUS,
+            gemini_api_key=None,
+            chat_mode_map=chat_modes,
+            style="html",
+        )
+        assert "Gemini API Key belum diisi" in cekai_reply
+
+        # WhatsApp numeric menu pick "1" -> Omzet Hari Ini format WA (*tebal*)
+        wa_reply = await resolve_bot_reply(
+            db_session,
+            text="1",
+            sender_key="wa-628123",
+            menus=DEFAULT_BOT_MENUS,
+            gemini_api_key=None,
+            chat_mode_map={},
+            style="wa",
+            allow_numeric_pick=True,
+        )
+        assert "*Ringkasan Penjualan Hari Ini*" in wa_reply
+
+    asyncio.run(_run())
+
 

@@ -1,4 +1,4 @@
-"""WhatsApp Fonnte bot settings, test sender, and hardened webhook handler."""
+"""WhatsApp Fonnte bot settings, dynamic menus, test sender, and hardened webhook handler."""
 
 import hmac
 import re
@@ -13,13 +13,20 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.dependencies import AuthenticatedPrincipal, require_admin, verify_api_key
-from app.integrations.bot_assistant import answer_bot_query, mask_token
+from app.integrations.bot_assistant import (
+    DEFAULT_BOT_MENUS,
+    mask_token,
+    normalize_menus,
+    parse_menus,
+    resolve_bot_reply,
+)
 from app.models.core_models import Setting
 from app.models.integration_models import WhatsappBotSetting
 
 whatsapp_public_router = APIRouter(prefix="/whatsapp", tags=["WhatsApp Bot"])
 whatsapp_router = APIRouter(prefix="/whatsapp", tags=["WhatsApp Bot"], dependencies=[Depends(verify_api_key)])
 _LAST_WEBHOOK: dict[str, Any] = {}
+_wa_chat_mode_map: dict[str, str] = {}
 
 
 class WhatsappSettingsBody(BaseModel):
@@ -34,7 +41,7 @@ class WhatsappSettingsBody(BaseModel):
 def _ensure_whatsapp(db: Session) -> WhatsappBotSetting:
     row = db.get(WhatsappBotSetting, 1)
     if row is None:
-        row = WhatsappBotSetting(id=1, enabled=False, menus_json=[])
+        row = WhatsappBotSetting(id=1, enabled=False, menus_json=[dict(m) for m in DEFAULT_BOT_MENUS])
         db.add(row)
         db.commit()
         db.refresh(row)
@@ -65,7 +72,7 @@ def route_get_whatsapp_settings(
             "allowed_phones": row.allowed_phones or "",
             "has_gemini_api_key": bool(row.gemini_api_key),
             "gemini_api_key_masked": mask_token(row.gemini_api_key),
-            "menus": row.menus_json or [],
+            "menus": parse_menus(row.menus_json),
             "last_webhook": _LAST_WEBHOOK or None,
         },
     }
@@ -80,17 +87,17 @@ def route_save_whatsapp_settings(
     row = _ensure_whatsapp(db)
     row.enabled = bool(body.enabled)
     row.allowed_phones = (body.allowed_phones or "").strip()
-    if body.fonnte_token:
+    if body.fonnte_token and body.fonnte_token.strip():
         row.fonnte_token = body.fonnte_token.strip()
     if body.clear_gemini_key:
         row.gemini_api_key = None
-    elif body.gemini_api_key:
+    elif body.gemini_api_key and body.gemini_api_key.strip():
         row.gemini_api_key = body.gemini_api_key.strip()
-    if body.menus is not None:
-        row.menus_json = body.menus
+    menus = normalize_menus(body.menus) if body.menus is not None else parse_menus(row.menus_json)
+    row.menus_json = menus
     db.commit()
     db.refresh(row)
-    return {"success": True, "message": "Pengaturan WhatsApp Bot disimpan!", "data": {"menus": row.menus_json or []}}
+    return {"success": True, "message": "Pengaturan WhatsApp Bot & menu dinamis disimpan!", "data": {"menus": menus}}
 
 
 @whatsapp_router.post("/test")
@@ -108,7 +115,7 @@ async def route_test_whatsapp(
         resp = await client.post(
             "https://api.fonnte.com/send",
             headers={"Authorization": token},
-            data={"target": phones[0], "message": "Tes koneksi WhatsApp Bot POSKasir V2 berhasil!"},
+            data={"target": phones[0], "message": "*Tes Koneksi POS Kasir*\nWhatsApp Bot berhasil terhubung ke server POS Anda."},
         )
         if resp.status_code >= 400:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Gagal mengirim pesan tes WhatsApp."})
@@ -148,10 +155,22 @@ async def route_whatsapp_webhook(
     _LAST_WEBHOOK.clear()
     _LAST_WEBHOOK.update({"sender": sender, "message": message[:120]})
 
-    reply = await answer_bot_query(db, prompt=message, gemini_api_key=row.gemini_api_key)
+    menus = parse_menus(row.menus_json)
+    reply = await resolve_bot_reply(
+        db,
+        text=message,
+        sender_key=sender,
+        menus=menus,
+        gemini_api_key=row.gemini_api_key,
+        chat_mode_map=_wa_chat_mode_map,
+        style="wa",
+        allow_numeric_pick=True,
+        id_label="Nomor WA Anda",
+        id_value=sender,
+    )
     store = db.scalar(select(Setting).order_by(Setting.id.asc()).limit(1))
     token = (row.fonnte_token or (store.fonnte_token if store else None) or "").strip()
-    if token:
+    if token and get_settings().APP_ENV.lower() != "test":
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 await client.post("https://api.fonnte.com/send", headers={"Authorization": token}, data={"target": sender, "message": reply})
