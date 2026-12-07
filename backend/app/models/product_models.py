@@ -26,6 +26,7 @@ class ItemProduct(Base):
     keterangan: Mapped[str | None] = mapped_column(Text, nullable=True)
     gambar: Mapped[str | None] = mapped_column(String(255), nullable=True)
     status_jual: Mapped[str] = mapped_column(String(30), nullable=False, default="Masih dijual")
+    tipe_harga: Mapped[str | None] = mapped_column(String(40), nullable=True, default="Berdasarkan Satuan")
     stok_minimal: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
     is_serial: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)

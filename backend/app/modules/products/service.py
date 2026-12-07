@@ -98,6 +98,18 @@ def _validate_identifiers(
             )
 
 
+VALID_PRICING_MODES = {"Berdasarkan Satuan", "Berdasarkan Jumlah", "Level Harga"}
+
+
+def _normalize_pricing_mode(raw: str | None, *, is_jasa: bool = False) -> str:
+    if is_jasa:
+        return "Berdasarkan Satuan"
+    cleaned = (raw or "").strip()
+    if cleaned in VALID_PRICING_MODES:
+        return cleaned
+    return "Berdasarkan Satuan"
+
+
 def _format_price_type_for_read(raw_type: str, min_qty: int) -> str:
     raw = (raw_type or "Satu Harga").strip()
     m = LEVEL_PRICE_RE.match(raw)
@@ -160,7 +172,12 @@ def get_all_products(db: Session, branch_id: int) -> list[dict]:
                 }
             )
 
-        if any(p["tipe_harga"] == "Berdasarkan Jumlah" for p in item_prices):
+        raw_prod_mode = (prod.tipe_harga or "").strip()
+        if (prod.tipe_item or "").strip().lower() == "jasa":
+            product_price_type = "Berdasarkan Satuan"
+        elif raw_prod_mode in VALID_PRICING_MODES:
+            product_price_type = raw_prod_mode
+        elif any(p["tipe_harga"] == "Berdasarkan Jumlah" for p in item_prices):
             product_price_type = "Berdasarkan Jumlah"
         elif any(p["tipe_harga"].startswith("Level Harga (") for p in item_prices):
             product_price_type = "Level Harga"
@@ -168,12 +185,32 @@ def get_all_products(db: Session, branch_id: int) -> list[dict]:
             product_price_type = "Berdasarkan Satuan"
 
         default_unit = next((u for u in item_units if u["is_default_unit"] == 1), item_units[0] if item_units else None)
+        default_unit_name = (default_unit["nama_satuan"] or "").strip().lower() if default_unit else ""
         default_price = None
-        if default_unit:
-            default_price = next(
-                (p["harga_jual"] for p in item_prices if p["unit_name"] == default_unit["nama_satuan"] and p["tipe_harga"] == "Berdasarkan Satuan"),
-                None,
-            )
+        if default_unit_name:
+            unit_prices = [p for p in item_prices if (p["unit_name"] or "").strip().lower() == default_unit_name]
+            if product_price_type == "Berdasarkan Jumlah":
+                qty_rows = sorted(
+                    [p for p in unit_prices if p["tipe_harga"] == "Berdasarkan Jumlah"],
+                    key=lambda p: int(p["min_qty"] or 1),
+                )
+                if qty_rows:
+                    default_price = qty_rows[0]["harga_jual"]
+            elif product_price_type == "Level Harga":
+                default_price = next(
+                    (p["harga_jual"] for p in unit_prices if p["tipe_harga"] == "Level Harga (level_1)"),
+                    None,
+                ) or next(
+                    (p["harga_jual"] for p in unit_prices if p["tipe_harga"].startswith("Level Harga (")),
+                    None,
+                )
+            else:
+                default_price = next(
+                    (p["harga_jual"] for p in unit_prices if p["tipe_harga"] == "Berdasarkan Satuan"),
+                    None,
+                )
+            if default_price is None and unit_prices:
+                default_price = unit_prices[0]["harga_jual"]
         if default_price is None:
             default_price = item_prices[0]["harga_jual"] if item_prices else "0.00"
 
@@ -222,65 +259,81 @@ async def upload_product_image(upload: UploadFile) -> dict:
 
 
 def _save_item_prices(db: Session, product_id: int, skema_harga: dict) -> None:
-    tipe_harga = (skema_harga.get("tipeHarga") or "Berdasarkan Satuan").strip()
-    if tipe_harga == "Berdasarkan Satuan":
-        for row in skema_harga.get("hargaJualList") or []:
-            unit_name = (row.get("unit_name") or "").strip()
-            harga = _to_decimal(row.get("harga_jual"))
-            if not unit_name or harga <= 0:
-                continue
-            db.add(
-                ItemPrice(
-                    product_id=product_id,
-                    tipe_harga="Berdasarkan Satuan",
-                    unit_name=unit_name,
-                    harga_jual=harga,
-                    margin_persen=Decimal("0.00"),
-                    min_qty=1,
-                )
+    """Persist all configured pricing schemes so non-active schemes remain safely stored."""
+    seen_satuan: set[str] = set()
+    for row in skema_harga.get("hargaJualList") or []:
+        unit_name = (row.get("unit_name") or "").strip()
+        harga = _to_decimal(row.get("harga_jual"))
+        if not unit_name or harga <= 0:
+            continue
+        ukey = unit_name.lower()
+        if ukey in seen_satuan:
+            continue
+        seen_satuan.add(ukey)
+        db.add(
+            ItemPrice(
+                product_id=product_id,
+                tipe_harga="Berdasarkan Satuan",
+                unit_name=unit_name,
+                harga_jual=harga,
+                margin_persen=Decimal("0.00"),
+                min_qty=1,
             )
-    elif tipe_harga == "Berdasarkan Jumlah":
-        for row in skema_harga.get("qtyTierList") or []:
-            harga = _to_decimal(row.get("harga_jual"))
+        )
+
+    seen_qty: set[tuple[str, int]] = set()
+    for row in skema_harga.get("qtyTierList") or []:
+        harga = _to_decimal(row.get("harga_jual"))
+        if harga <= 0:
+            continue
+        unit_name = (row.get("unit_name") or "Pcs").strip() or "Pcs"
+        min_qty = max(1, _to_int(row.get("min_qty"), 1))
+        qkey = (unit_name.lower(), min_qty)
+        if qkey in seen_qty:
+            continue
+        seen_qty.add(qkey)
+        db.add(
+            ItemPrice(
+                product_id=product_id,
+                tipe_harga="Berdasarkan Jumlah",
+                unit_name=unit_name,
+                harga_jual=harga,
+                margin_persen=Decimal("0.00"),
+                min_qty=min_qty,
+            )
+        )
+
+    seen_level: set[tuple[str, int]] = set()
+    level_map = skema_harga.get("levelHargaList") or {}
+    for unit_name, levels in level_map.items():
+        clean_unit = (unit_name or "").strip()
+        if not clean_unit or not isinstance(levels, dict):
+            continue
+        for level_key, raw_price in levels.items():
+            harga = _to_decimal(raw_price)
             if harga <= 0:
                 continue
-            unit_name = (row.get("unit_name") or "Pcs").strip() or "Pcs"
-            min_qty = max(1, _to_int(row.get("min_qty"), 1))
+            m = LEVEL_SUFFIX_RE.search(str(level_key))
+            if not m:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"success": False, "message": f"Level harga '{level_key}' tidak valid."},
+                )
+            lvl_num = int(m.group(1))
+            lkey = (clean_unit.lower(), lvl_num)
+            if lkey in seen_level:
+                continue
+            seen_level.add(lkey)
             db.add(
                 ItemPrice(
                     product_id=product_id,
-                    tipe_harga="Berdasarkan Jumlah",
-                    unit_name=unit_name,
+                    tipe_harga="Level Harga",
+                    unit_name=clean_unit,
                     harga_jual=harga,
                     margin_persen=Decimal("0.00"),
-                    min_qty=min_qty,
+                    min_qty=lvl_num,
                 )
             )
-    elif tipe_harga == "Level Harga":
-        level_map = skema_harga.get("levelHargaList") or {}
-        for unit_name, levels in level_map.items():
-            if not isinstance(levels, dict):
-                continue
-            for level_key, raw_price in levels.items():
-                harga = _to_decimal(raw_price)
-                if harga <= 0:
-                    continue
-                m = LEVEL_SUFFIX_RE.search(str(level_key))
-                if not m:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail={"success": False, "message": f"Level harga '{level_key}' tidak valid."},
-                    )
-                db.add(
-                    ItemPrice(
-                        product_id=product_id,
-                        tipe_harga="Level Harga",
-                        unit_name=unit_name,
-                        harga_jual=harga,
-                        margin_persen=Decimal("0.00"),
-                        min_qty=int(m.group(1)),
-                    )
-                )
 
 
 def _save_item_units(db: Session, product_id: int, satuan_list: list[dict]) -> None:
@@ -315,6 +368,9 @@ def create_item_mahir(db: Session, payload: dict, actor: AuthenticatedPrincipal)
     barcodes = [u.get("barcode") for u in satuan_list]
     _validate_identifiers(db, kode_item=kode_item, barcodes=barcodes)
 
+    skema_harga = payload.get("skemaHarga") or {}
+    active_tipe_harga = _normalize_pricing_mode(skema_harga.get("tipeHarga"), is_jasa=(tipe_item == "Jasa"))
+
     prod = ItemProduct(
         tipe_item=tipe_item,
         kode_item=kode_item,
@@ -327,6 +383,7 @@ def create_item_mahir(db: Session, payload: dict, actor: AuthenticatedPrincipal)
         keterangan=(data_umum.get("keterangan") or "").strip(),
         gambar=data_umum.get("gambar") or None,
         status_jual="Masih dijual",
+        tipe_harga=active_tipe_harga,
         stok_minimal=max(0, _to_int(data_umum.get("stok_minimal"), 5)),
         is_serial=False,
     )
@@ -334,7 +391,7 @@ def create_item_mahir(db: Session, payload: dict, actor: AuthenticatedPrincipal)
     db.flush()
 
     _save_item_units(db, prod.id, satuan_list)
-    _save_item_prices(db, prod.id, payload.get("skemaHarga") or {})
+    _save_item_prices(db, prod.id, skema_harga)
     record_audit(
         db,
         user_id=actor.id,
@@ -377,12 +434,15 @@ def update_item_mahir(db: Session, product_id: int, payload: dict, actor: Authen
     if "stok_minimal" in data_umum and data_umum.get("stok_minimal") is not None:
         prod.stok_minimal = max(0, _to_int(data_umum.get("stok_minimal"), prod.stok_minimal))
 
+    skema_harga = payload.get("skemaHarga") or {}
+    prod.tipe_harga = _normalize_pricing_mode(skema_harga.get("tipeHarga"), is_jasa=(tipe_item == "Jasa"))
+
     db.query(ItemUnit).filter(ItemUnit.product_id == product_id).delete()
     db.query(ItemPrice).filter(ItemPrice.product_id == product_id).delete()
     db.flush()
 
     _save_item_units(db, product_id, satuan_list)
-    _save_item_prices(db, product_id, payload.get("skemaHarga") or {})
+    _save_item_prices(db, product_id, skema_harga)
     record_audit(
         db,
         user_id=actor.id,
@@ -680,6 +740,8 @@ def import_items(db: Session, items: list[dict], branch_id: int, actor: Authenti
         else:
             base_cost = buy_price
 
+        tipe_harga = _normalize_pricing_mode(row.get("tipe_harga"), is_jasa=is_jasa)
+
         prod = ItemProduct(
             tipe_item=tipe_item,
             kode_item=kode_item,
@@ -691,6 +753,7 @@ def import_items(db: Session, items: list[dict], branch_id: int, actor: Authenti
             keterangan=(row.get("keterangan") or "").strip(),
             gambar=row.get("gambar") or row.get("image") or None,
             status_jual="Masih dijual",
+            tipe_harga=tipe_harga,
             stok_minimal=max(0, _to_int(row.get("stok_minimal"), 5)),
             is_serial=False,
         )
@@ -710,7 +773,6 @@ def import_items(db: Session, items: list[dict], branch_id: int, actor: Authenti
                 )
             )
 
-        tipe_harga = (row.get("tipe_harga") or "Berdasarkan Satuan").strip()
         if tipe_harga == "Berdasarkan Jumlah":
             harga_jumlah = _to_decimal(row.get("harga_jumlah"))
             min_qty = _to_int(row.get("min_qty"), 2)
@@ -787,6 +849,7 @@ def create_legacy_product(db: Session, payload: dict, branch_id: int, actor: Aut
         tipe_item="Jasa" if is_jasa else "Barang",
         kode_item=barcode,
         nama_item=nama,
+        tipe_harga="Berdasarkan Satuan",
         stok_minimal=max(0, _to_int(payload.get("stok_minimal"), 5)),
     )
     db.add(prod)

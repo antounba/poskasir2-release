@@ -1,10 +1,10 @@
 {
-  "version": "2.8.10-v2",
-  "latest_version": "2.8.10-v2",
-  "notes": "Barcode kosong tidak lagi diisi kode item; tambah fitur geser/atur lebar kolom di Datasheet Data Barang & Jasa (auto-fit & tersimpan otomatis).",
-  "release_notes": "Barcode kosong tidak lagi diisi kode item; tambah fitur geser/atur lebar kolom di Datasheet Data Barang & Jasa (auto-fit & tersimpan otomatis).",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.10-v2.zip",
-  "sha256": "d9c7255172a9601a73482be93b0080f84b9472d00897310add900365f30300b1",
+  "version": "2.8.11-v2",
+  "latest_version": "2.8.11-v2",
+  "notes": "Perbaikan input Level Harga dan Berdasarkan Jumlah (Qty Tier); ketiga skema harga tersimpan aman bersamaan sementara pencarian & keranjang Kasir POS mengikuti skema aktif yang tercentang di Form Mahir.",
+  "release_notes": "Perbaikan input Level Harga dan Berdasarkan Jumlah (Qty Tier); ketiga skema harga tersimpan aman bersamaan sementara pencarian & keranjang Kasir POS mengikuti skema aktif yang tercentang di Form Mahir.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.11-v2.zip",
+  "sha256": "ebb60dfad48f6e6402057fd4bdd31545ddfe0d850d83c0af810ed3c1e7c57ce8",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-07T05:39:21.836Z"
+  "released_at": "2026-12-07T10:03:42.142Z"
 }

@@ -7,20 +7,36 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import inspect as sa_inspect, text
 from sqlalchemy.orm import Session
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.core.database import get_db
+from app.core.database import engine, get_db
 from app.core.logging import configure_logging
 from app.middleware.request_logging import RequestLoggingMiddleware
 from app.modules.qris.service import process_dana_notify
+
+
+def _ensure_runtime_columns() -> None:
+    """Idempotently ensure lightweight additive columns exist before serving traffic."""
+    try:
+        with engine.begin() as conn:
+            inspector = sa_inspect(conn)
+            if "item_products" in inspector.get_table_names():
+                cols = {col["name"] for col in inspector.get_columns("item_products")}
+                if "tipe_harga" not in cols:
+                    conn.execute(text("ALTER TABLE item_products ADD COLUMN tipe_harga VARCHAR(40)"))
+    except Exception:
+        # Never block startup if DB is managed externally or read-only during tests
+        pass
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
     settings.validate_runtime_secrets()
+    _ensure_runtime_columns()
     settings.upload_path.mkdir(parents=True, exist_ok=True)
     settings.backup_path.mkdir(parents=True, exist_ok=True)
     yield

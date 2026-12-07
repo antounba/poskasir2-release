@@ -148,3 +148,84 @@ def test_item_mahir_datasheet_and_bulk_import(client):
     assert no_bc_item["kode_item"].startswith("JS")
     assert no_bc_item["barcode"] == ""
     assert no_bc_item["item_units"][0]["barcode"] is None
+
+    # Active scheme default_price must use default unit (Pcs), not alphabetical Pak
+    res_lvl_multi = client.post(
+        "/api/products/item-mahir",
+        headers=headers,
+        json={
+            "dataUmum": {"tipe_item": "Barang", "nama_item": "Kertas A4 Multi Level", "jenis": "ATK"},
+            "satuanList": [
+                {"nama_satuan": "Pcs", "konversi": 1, "barcode": "", "harga_pokok": 3000, "is_default_unit": 1},
+                {"nama_satuan": "Pak", "konversi": 10, "barcode": "", "harga_pokok": 30000, "is_default_unit": 0},
+            ],
+            "skemaHarga": {
+                "tipeHarga": "Level Harga",
+                "levelHargaList": {
+                    "Pcs": {"level_1": 5000, "level_2": 6000},
+                    "Pak": {"level_1": 50000, "level_2": 58000},
+                },
+            },
+        },
+    )
+    assert res_lvl_multi.status_code == 200
+    all_prods_3 = client.get("/api/products", headers=headers).json()["data"]
+    lvl_item = next(x for x in all_prods_3 if x["nama_item"] == "Kertas A4 Multi Level")
+    assert lvl_item["tipe_harga"] == "Level Harga"
+    assert lvl_item["harga_jual"] == "5000.00"
+
+    # All 3 pricing schemes saved together; switching active scheme preserves others and changes active price
+    all_three_payload = {
+        "dataUmum": {"tipe_item": "Barang", "nama_item": "Kertas Multi Skema", "jenis": "ATK"},
+        "satuanList": [
+            {"nama_satuan": "Pcs", "konversi": 1, "barcode": "", "harga_pokok": 3000, "is_default_unit": 1},
+            {"nama_satuan": "Pak", "konversi": 10, "barcode": "", "harga_pokok": 30000, "is_default_unit": 0},
+        ],
+        "skemaHarga": {
+            "tipeHarga": "Berdasarkan Jumlah",
+            "hargaJualList": [
+                {"unit_name": "Pcs", "harga_jual": 6000},
+                {"unit_name": "Pak", "harga_jual": 59000},
+            ],
+            "qtyTierList": [
+                {"unit_name": "Pcs", "min_qty": 1, "max_qty": 10, "harga_jual": 5000},
+                {"unit_name": "Pcs", "min_qty": 11, "max_qty": 0, "harga_jual": 4000},
+            ],
+            "levelHargaList": {
+                "Pcs": {"level_1": 5500, "level_2": 6500},
+            },
+        },
+    }
+    res_all3 = client.post("/api/products/item-mahir", headers=headers, json=all_three_payload)
+    assert res_all3.status_code == 200
+    all_prods_4 = client.get("/api/products", headers=headers).json()["data"]
+    multi_item = next(x for x in all_prods_4 if x["nama_item"] == "Kertas Multi Skema")
+    assert multi_item["tipe_harga"] == "Berdasarkan Jumlah"
+    assert multi_item["harga_jual"] == "5000.00"
+    stored_types = {pr["tipe_harga"] for pr in multi_item["item_prices"]}
+    assert "Berdasarkan Satuan" in stored_types
+    assert "Berdasarkan Jumlah" in stored_types
+    assert "Level Harga (level_1)" in stored_types
+    assert "Level Harga (level_2)" in stored_types
+
+    # Switch active scheme to Level Harga while keeping all 3 schemes stored
+    all_three_payload["skemaHarga"]["tipeHarga"] = "Level Harga"
+    res_sw1 = client.put(f"/api/products/item-mahir/{multi_item['id']}", headers=headers, json=all_three_payload)
+    assert res_sw1.status_code == 200
+    sw1_item = next(x for x in client.get("/api/products", headers=headers).json()["data"] if x["id"] == multi_item["id"])
+    assert sw1_item["tipe_harga"] == "Level Harga"
+    assert sw1_item["harga_jual"] == "5500.00"
+    assert {"Berdasarkan Satuan", "Berdasarkan Jumlah", "Level Harga (level_1)", "Level Harga (level_2)"}.issubset(
+        {pr["tipe_harga"] for pr in sw1_item["item_prices"]}
+    )
+
+    # Switch active scheme to Berdasarkan Satuan while keeping all 3 schemes stored
+    all_three_payload["skemaHarga"]["tipeHarga"] = "Berdasarkan Satuan"
+    res_sw2 = client.put(f"/api/products/item-mahir/{multi_item['id']}", headers=headers, json=all_three_payload)
+    assert res_sw2.status_code == 200
+    sw2_item = next(x for x in client.get("/api/products", headers=headers).json()["data"] if x["id"] == multi_item["id"])
+    assert sw2_item["tipe_harga"] == "Berdasarkan Satuan"
+    assert sw2_item["harga_jual"] == "6000.00"
+    assert {"Berdasarkan Satuan", "Berdasarkan Jumlah", "Level Harga (level_1)", "Level Harga (level_2)"}.issubset(
+        {pr["tipe_harga"] for pr in sw2_item["item_prices"]}
+    )
