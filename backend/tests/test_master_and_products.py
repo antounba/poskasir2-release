@@ -122,3 +122,29 @@ def test_item_mahir_datasheet_and_bulk_import(client):
     assert imported["stok"] == 30
     pcs_unit = next(u for u in imported["item_units"] if u["nama_satuan"] == "Pcs")
     assert pcs_unit["harga_pokok"] == "3000.00"
+
+    # Product without barcode must keep barcode empty (must not fall back to kode_item)
+    res_no_bc = client.post(
+        "/api/products/item-mahir",
+        headers=headers,
+        json={
+            "dataUmum": {
+                "tipe_item": "Jasa",
+                "nama_item": "Cetak Dokumen Warna",
+                "jenis": "CTK",
+            },
+            "satuanList": [
+                {"nama_satuan": "Lbr", "konversi": 1, "barcode": "", "harga_pokok": 0, "is_default_unit": 1},
+            ],
+            "skemaHarga": {
+                "tipeHarga": "Berdasarkan Satuan",
+                "hargaJualList": [{"unit_name": "Lbr", "harga_jual": 2000}],
+            },
+        },
+    )
+    assert res_no_bc.status_code == 200
+    all_prods_2 = client.get("/api/products", headers=headers).json()["data"]
+    no_bc_item = next(x for x in all_prods_2 if x["nama_item"] == "Cetak Dokumen Warna")
+    assert no_bc_item["kode_item"].startswith("JS")
+    assert no_bc_item["barcode"] == ""
+    assert no_bc_item["item_units"][0]["barcode"] is None

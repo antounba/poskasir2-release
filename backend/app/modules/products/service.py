@@ -201,7 +201,7 @@ def get_all_products(db: Session, branch_id: int) -> list[dict]:
                 "stok": stok_val,
                 "stock": stok_val,
                 "tipe_harga": product_price_type,
-                "barcode": (default_unit["barcode"] if default_unit and default_unit["barcode"] else prod.kode_item),
+                "barcode": (default_unit["barcode"] if default_unit and default_unit["barcode"] else ""),
                 "harga_jual": default_price,
                 "item_units": item_units,
                 "item_prices": item_prices,

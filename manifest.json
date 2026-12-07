@@ -1,10 +1,10 @@
 {
-  "version": "2.8.9-v2",
-  "latest_version": "2.8.9-v2",
-  "notes": "Perbaikan format ZIP POSIX (/) agar auto-update 1-klik di Linux aaPanel langsung berhasil tanpa error struktur arsip",
-  "release_notes": "Perbaikan format ZIP POSIX (/) agar auto-update 1-klik di Linux aaPanel langsung berhasil tanpa error struktur arsip",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.9-v2.zip",
-  "sha256": "a74ff3b1f7b738a1c1d45610efc95d20184f7a293be0732efce54e298a00901c",
+  "version": "2.8.10-v2",
+  "latest_version": "2.8.10-v2",
+  "notes": "Barcode kosong tidak lagi diisi kode item; tambah fitur geser/atur lebar kolom di Datasheet Data Barang & Jasa (auto-fit & tersimpan otomatis).",
+  "release_notes": "Barcode kosong tidak lagi diisi kode item; tambah fitur geser/atur lebar kolom di Datasheet Data Barang & Jasa (auto-fit & tersimpan otomatis).",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.10-v2.zip",
+  "sha256": "d9c7255172a9601a73482be93b0080f84b9472d00897310add900365f30300b1",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-06T10:21:10.602Z"
+  "released_at": "2026-12-07T05:39:21.836Z"
 }
