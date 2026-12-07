@@ -229,3 +229,39 @@ def test_item_mahir_datasheet_and_bulk_import(client):
     assert {"Berdasarkan Satuan", "Berdasarkan Jumlah", "Level Harga (level_1)", "Level Harga (level_2)"}.issubset(
         {pr["tipe_harga"] for pr in sw2_item["item_prices"]}
     )
+
+    # Datasheet update supports all 3 schemes + active tipe_harga simultaneously without duplicating Level Harga rows
+    res_ds_3 = client.put(
+        f"/api/products/datasheet-row/{multi_item['id']}",
+        headers=headers,
+        json={
+            "kode_item": sw2_item["kode_item"],
+            "barcode": "",
+            "nama_item": "Kertas Multi Skema DS",
+            "tipe_item": "Barang",
+            "tipe_harga": "Level Harga",
+            "satuan": "Pcs",
+            "harga_pokok": 3000,
+            "harga_satuan": 6200,
+            "harga_level_1": 5700,
+            "harga_level_2": 6800,
+            "qty_tiers": [
+                {"unit_name": "Pcs", "min_qty": 1, "harga_jual": 5100},
+                {"unit_name": "Pcs", "min_qty": 12, "harga_jual": 4200},
+            ],
+            "stok": 10,
+            "stok_minimal": 5,
+        },
+    )
+    assert res_ds_3.status_code == 200
+    ds3_item = next(x for x in client.get("/api/products", headers=headers).json()["data"] if x["id"] == multi_item["id"])
+    assert ds3_item["tipe_harga"] == "Level Harga"
+    assert ds3_item["harga_jual"] == "5700.00"
+    pcs_prices = [pr for pr in ds3_item["item_prices"] if pr["unit_name"] == "Pcs"]
+    assert [pr["harga_jual"] for pr in pcs_prices if pr["tipe_harga"] == "Berdasarkan Satuan"] == ["6200.00"]
+    assert [pr["harga_jual"] for pr in pcs_prices if pr["tipe_harga"] == "Level Harga (level_1)"] == ["5700.00"]
+    assert [pr["harga_jual"] for pr in pcs_prices if pr["tipe_harga"] == "Level Harga (level_2)"] == ["6800.00"]
+    assert [(pr["min_qty"], pr["harga_jual"]) for pr in pcs_prices if pr["tipe_harga"] == "Berdasarkan Jumlah"] == [
+        (1, "5100.00"),
+        (12, "4200.00"),
+    ]

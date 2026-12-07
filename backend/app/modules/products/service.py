@@ -481,26 +481,40 @@ def datasheet_row_update(
     tipe_item = "Jasa" if (payload.get("tipe_item") or "").strip().lower() == "jasa" else "Barang"
     satuan = (payload.get("satuan") or "Pcs").strip() or "Pcs"
     harga_pokok = _to_decimal(payload.get("harga_pokok"))
-    harga_jual = _to_decimal(payload.get("harga_jual"))
     stok_minimal = max(0, _to_int(payload.get("stok_minimal"), 5))
 
     prod.nama_item = nama_item
     prod.kode_item = kode_item
     prod.jenis = (payload.get("jenis") or "").strip()
     prod.merek = (payload.get("merek") or "").strip()
+    if payload.get("keterangan") is not None:
+        prod.keterangan = (payload.get("keterangan") or "").strip()
     prod.tipe_item = tipe_item
     prod.stok_minimal = stok_minimal
+    if payload.get("tipe_harga") is not None:
+        prod.tipe_harga = _normalize_pricing_mode(payload.get("tipe_harga"), is_jasa=(tipe_item == "Jasa"))
+    elif tipe_item == "Jasa":
+        prod.tipe_harga = "Berdasarkan Satuan"
 
     unit_id = payload.get("unit_id")
     unit_row = db.get(ItemUnit, int(unit_id)) if unit_id else None
     if unit_row is None or unit_row.product_id != product_id:
         unit_row = db.scalar(
-            select(ItemUnit).where(ItemUnit.product_id == product_id, ItemUnit.nama_satuan == satuan)
+            select(ItemUnit).where(ItemUnit.product_id == product_id, func.lower(ItemUnit.nama_satuan) == satuan.lower())
         )
+    old_unit_name = unit_row.nama_satuan if unit_row is not None else None
     if unit_row is not None:
         unit_row.nama_satuan = satuan
         unit_row.barcode = clean_barcode
         unit_row.harga_pokok = harga_pokok
+        if old_unit_name and old_unit_name.lower() != satuan.lower():
+            for existing_pr in db.scalars(
+                select(ItemPrice).where(
+                    ItemPrice.product_id == product_id,
+                    func.lower(ItemPrice.unit_name) == old_unit_name.lower(),
+                )
+            ).all():
+                existing_pr.unit_name = satuan
     else:
         has_units = db.scalar(select(ItemUnit.id).where(ItemUnit.product_id == product_id).limit(1)) is not None
         db.add(
@@ -514,51 +528,120 @@ def datasheet_row_update(
             )
         )
 
-    price_id = payload.get("price_id")
-    price_row = db.get(ItemPrice, int(price_id)) if price_id else None
-    if price_row is None or price_row.product_id != product_id:
-        price_row = db.scalar(
-            select(ItemPrice).where(
-                ItemPrice.product_id == product_id,
-                ItemPrice.unit_name == satuan,
-                ~ItemPrice.tipe_harga.ilike("Level Harga%"),
-            )
-        )
-    if price_row is not None:
-        price_row.harga_jual = harga_jual
-    else:
-        db.add(
-            ItemPrice(
-                product_id=product_id,
-                tipe_harga="Berdasarkan Satuan",
-                unit_name=satuan,
-                harga_jual=harga_jual,
-                margin_persen=Decimal("0.00"),
-                min_qty=1,
-            )
-        )
+    # 1. Harga Berdasarkan Satuan (juga menerima payload legacy harga_jual)
+    has_explicit_satuan = payload.get("harga_satuan") is not None
+    raw_satuan_price = payload.get("harga_satuan") if has_explicit_satuan else payload.get("harga_jual")
+    harga_jual = _to_decimal(raw_satuan_price) if raw_satuan_price not in (None, "") else Decimal("0.00")
 
-    lvl2_raw = payload.get("harga_jual_level_2")
-    if lvl2_raw is not None and str(lvl2_raw).strip() != "":
-        lvl2_price = _to_decimal(lvl2_raw)
-        lvl2_row = db.scalar(
+    if raw_satuan_price is not None:
+        satuan_rows = db.scalars(
             select(ItemPrice).where(
                 ItemPrice.product_id == product_id,
-                ItemPrice.unit_name == satuan,
-                ItemPrice.tipe_harga.ilike("%level_2%"),
+                func.lower(ItemPrice.unit_name) == satuan.lower(),
+                ~ItemPrice.tipe_harga.ilike("Level Harga%"),
+                ItemPrice.tipe_harga != "Berdasarkan Jumlah",
             )
-        )
-        if lvl2_row is not None:
-            lvl2_row.harga_jual = lvl2_price
+        ).all()
+        if str(raw_satuan_price).strip() == "" or harga_jual <= 0:
+            if has_explicit_satuan:
+                for row in satuan_rows:
+                    db.delete(row)
+        else:
+            if satuan_rows:
+                satuan_rows[0].tipe_harga = "Berdasarkan Satuan"
+                satuan_rows[0].harga_jual = harga_jual
+                for extra in satuan_rows[1:]:
+                    db.delete(extra)
+            else:
+                db.add(
+                    ItemPrice(
+                        product_id=product_id,
+                        tipe_harga="Berdasarkan Satuan",
+                        unit_name=satuan,
+                        harga_jual=harga_jual,
+                        margin_persen=Decimal("0.00"),
+                        min_qty=1,
+                    )
+                )
+
+    # 2. Level Harga (Level 1 & Level 2 — seragam dengan format Form Mahir)
+    def _upsert_level_price(level_num: int, raw_val) -> None:
+        if raw_val is None:
+            return
+        existing_lvls = [
+            row
+            for row in db.scalars(
+                select(ItemPrice).where(
+                    ItemPrice.product_id == product_id,
+                    func.lower(ItemPrice.unit_name) == satuan.lower(),
+                    ItemPrice.tipe_harga.ilike("Level Harga%"),
+                )
+            ).all()
+            if (row.tipe_harga == "Level Harga" and int(row.min_qty or 1) == level_num)
+            or f"level_{level_num}" in (row.tipe_harga or "").lower()
+        ]
+        if str(raw_val).strip() == "":
+            for row in existing_lvls:
+                db.delete(row)
+            return
+        lvl_price = _to_decimal(raw_val)
+        if lvl_price <= 0:
+            for row in existing_lvls:
+                db.delete(row)
+            return
+        if existing_lvls:
+            existing_lvls[0].tipe_harga = "Level Harga"
+            existing_lvls[0].min_qty = level_num
+            existing_lvls[0].harga_jual = lvl_price
+            for extra in existing_lvls[1:]:
+                db.delete(extra)
         else:
             db.add(
                 ItemPrice(
                     product_id=product_id,
-                    tipe_harga="Level Harga (level_2)",
+                    tipe_harga="Level Harga",
                     unit_name=satuan,
-                    harga_jual=lvl2_price,
+                    harga_jual=lvl_price,
                     margin_persen=Decimal("0.00"),
-                    min_qty=2,
+                    min_qty=level_num,
+                )
+            )
+
+    _upsert_level_price(1, payload.get("harga_level_1"))
+    lvl2_raw = payload.get("harga_level_2") if payload.get("harga_level_2") is not None else payload.get("harga_jual_level_2")
+    _upsert_level_price(2, lvl2_raw)
+
+    # 3. Harga Berdasarkan Jumlah (Qty Tier untuk satuan ini saja)
+    qty_tiers_raw = payload.get("qty_tiers")
+    if qty_tiers_raw is not None:
+        old_qty_rows = db.scalars(
+            select(ItemPrice).where(
+                ItemPrice.product_id == product_id,
+                func.lower(ItemPrice.unit_name) == satuan.lower(),
+                ItemPrice.tipe_harga == "Berdasarkan Jumlah",
+            )
+        ).all()
+        for row in old_qty_rows:
+            db.delete(row)
+        seen_min_qty: set[int] = set()
+        for tier in qty_tiers_raw:
+            if not isinstance(tier, dict):
+                continue
+            tier_price = _to_decimal(tier.get("harga_jual"))
+            if tier_price <= 0:
+                continue
+            min_qty = max(1, _to_int(tier.get("min_qty"), 1))
+            if min_qty in seen_min_qty:
+                continue
+            seen_min_qty.add(min_qty)
+            db.add(
+                ItemPrice(
+                    product_id=product_id,
+                    tipe_harga="Berdasarkan Jumlah",
+                    unit_name=satuan,
+                    harga_jual=tier_price,
+                    margin_persen=Decimal("0.00"),
+                    min_qty=min_qty,
                 )
             )
 
