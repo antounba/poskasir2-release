@@ -1,9 +1,11 @@
 """Telegram bot settings, dynamic menu sync, webhook registration, test message, and webhook handler."""
 
 import hmac
+import logging
 import re
 import secrets
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 import httpx
@@ -22,6 +24,8 @@ from app.integrations.bot_assistant import (
     resolve_bot_reply,
 )
 from app.models.integration_models import TelegramBotSetting
+
+logger = logging.getLogger(__name__)
 
 telegram_public_router = APIRouter(prefix="/telegram", tags=["Telegram Bot"])
 telegram_router = APIRouter(prefix="/telegram", tags=["Telegram Bot"], dependencies=[Depends(verify_api_key)])
@@ -118,18 +122,79 @@ async def send_telegram_message(
         return {"ok": False}
     if get_settings().APP_ENV.lower() == "test":
         return {"ok": True, "test": True}
+    payload = {
+        "chat_id": chat_id,
+        "text": str(text or "")[:4000],
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+        "reply_markup": build_reply_keyboard(menus or DEFAULT_BOT_MENUS),
+    }
     async with httpx.AsyncClient(timeout=15.0) as client:
         resp = await client.post(
             f"https://api.telegram.org/bot{clean_token}/sendMessage",
-            json={
-                "chat_id": chat_id,
-                "text": str(text or "")[:4000],
-                "parse_mode": "HTML",
-                "disable_web_page_preview": True,
-                "reply_markup": build_reply_keyboard(menus or DEFAULT_BOT_MENUS),
-            },
+            json=payload,
         )
-        return resp.json() if resp.content else {"ok": resp.status_code < 400}
+        data = resp.json() if resp.content else {"ok": resp.status_code < 400}
+        if not data.get("ok") and "parse entities" in str(data.get("description") or "").lower():
+            fallback_payload = {k: v for k, v in payload.items() if k != "parse_mode"}
+            fallback_payload["text"] = re.sub(r"<[^>]+>", "", fallback_payload["text"])
+            resp2 = await client.post(
+                f"https://api.telegram.org/bot{clean_token}/sendMessage",
+                json=fallback_payload,
+            )
+            data = resp2.json() if resp2.content else {"ok": resp2.status_code < 400}
+        if not data.get("ok"):
+            logger.warning("Telegram sendMessage failed for chat_id=%s: %s", chat_id, data.get("description"))
+        return data
+
+
+async def _fetch_telegram_webhook_info(bot_token: str | None) -> dict[str, Any] | None:
+    clean_token = re.sub(r"\s+", "", str(bot_token or ""))
+    if not clean_token or get_settings().APP_ENV.lower() == "test":
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(f"https://api.telegram.org/bot{clean_token}/getWebhookInfo")
+            data = resp.json() if resp.content else {}
+        if not data.get("ok") or not isinstance(data.get("result"), dict):
+            return None
+        r = data["result"]
+        return {
+            "url": r.get("url") or "",
+            "pending_update_count": int(r.get("pending_update_count") or 0),
+            "last_error_message": r.get("last_error_message") or "",
+            "last_error_date": r.get("last_error_date"),
+            "ip_address": r.get("ip_address") or "",
+        }
+    except Exception:
+        return None
+
+
+async def _probe_webhook_endpoint(url: str) -> str | None:
+    """Return friendly error string if the URL clearly hits a non-API server (e.g. 404 frontend)."""
+    if get_settings().APP_ENV.lower() == "test":
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=6.0, follow_redirects=False) as client:
+            resp = await client.post(url, json={"ping": True})
+    except Exception:
+        # Hairpin NAT / local network restriction should not block Telegram registration
+        return None
+
+    ctype = (resp.headers.get("content-type") or "").lower()
+    if resp.status_code == 401 and "application/json" in ctype:
+        return None
+    if resp.status_code in (404, 405, 301, 302) or "text/html" in ctype:
+        parsed = urlparse(url)
+        host = parsed.netloc or ""
+        suggestion = ""
+        if host and not host.lower().startswith("api-"):
+            suggestion = f" Coba gunakan domain API backend Anda, misal: https://api-{host}/api/telegram/webhook"
+        return (
+            f"URL Webhook mengembalikan HTTP {resp.status_code} (bukan endpoint API POSKasir V2 — kemungkinan mengarah ke halaman frontend)."
+            f"{suggestion}"
+        )
+    return None
 
 
 @telegram_router.get("/settings")
@@ -189,6 +254,16 @@ async def route_save_telegram_settings(
     }
 
 
+@telegram_router.get("/webhook-info")
+async def route_get_telegram_webhook_info(
+    _: AuthenticatedPrincipal = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    row = _ensure_telegram(db)
+    info = await _fetch_telegram_webhook_info(row.bot_token)
+    return {"success": True, "data": info}
+
+
 @telegram_router.post("/register-webhook")
 async def route_register_telegram_webhook(
     body: RegisterWebhookBody,
@@ -209,7 +284,11 @@ async def route_register_telegram_webhook(
             },
         )
     if not url.startswith("https://"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "URL Webhook Telegram wajib HTTPS (contoh: https://domain-anda.com/api/telegram/webhook)."})
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "URL Webhook Telegram wajib HTTPS (contoh: https://api-domain-anda.com/api/telegram/webhook)."})
+
+    probe_err = await _probe_webhook_endpoint(url)
+    if probe_err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": probe_err})
 
     changed = False
     if body.bot_token and token != row.bot_token:
@@ -224,7 +303,11 @@ async def route_register_telegram_webhook(
     async with httpx.AsyncClient(timeout=15.0) as client:
         resp = await client.post(
             f"https://api.telegram.org/bot{token}/setWebhook",
-            json={"url": url, "secret_token": row.webhook_secret},
+            json={
+                "url": url,
+                "secret_token": row.webhook_secret,
+                "drop_pending_updates": True,
+            },
         )
         data = resp.json() if resp.content else {}
     if resp.status_code >= 400 or not data.get("ok"):
@@ -238,7 +321,13 @@ async def route_register_telegram_webhook(
 
     menus = parse_menus(row.menus_json)
     await sync_telegram_commands(token, menus)
-    return {"success": True, "message": "Webhook Telegram berhasil didaftarkan!", "data": data}
+    webhook_info = await _fetch_telegram_webhook_info(token)
+    return {
+        "success": True,
+        "message": "Webhook Telegram berhasil didaftarkan & diverifikasi!",
+        "data": data,
+        "webhook_info": webhook_info,
+    }
 
 
 @telegram_router.post("/test")
@@ -302,20 +391,20 @@ async def route_telegram_webhook(
             pass
         return {"ok": True}
 
-    reply = await resolve_bot_reply(
-        db,
-        text=text,
-        sender_key=chat_id,
-        menus=menus,
-        gemini_api_key=row.gemini_api_key,
-        chat_mode_map=_chat_mode_map,
-        style="html",
-        allow_numeric_pick=False,
-        id_label="Chat ID Anda",
-        id_value=chat_id,
-    )
     try:
+        reply = await resolve_bot_reply(
+            db,
+            text=text,
+            sender_key=chat_id,
+            menus=menus,
+            gemini_api_key=row.gemini_api_key,
+            chat_mode_map=_chat_mode_map,
+            style="html",
+            allow_numeric_pick=False,
+            id_label="Chat ID Anda",
+            id_value=chat_id,
+        )
         await send_telegram_message(row.bot_token, chat_id, reply, menus=menus)
     except Exception:
-        pass
+        logger.exception("Telegram webhook handler error for chat_id=%s", chat_id)
     return {"ok": True}

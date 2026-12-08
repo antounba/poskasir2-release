@@ -916,7 +916,7 @@ async def _call_gemini_single_model(
         data = resp.json() if resp.content else {}
         if (resp.status_code >= 400 or data.get("error")) and extra_gen_config:
             err_msg = str((data.get("error") or {}).get("message") or "").lower()
-            if any(k in err_msg for k in ("thinking", "responsemimetype", "unknown name")):
+            if resp.status_code == 400 or any(k in err_msg for k in ("thinking", "responsemimetype", "unknown name", "invalid argument")):
                 resp = await client.post(
                     url,
                     params={"key": gemini_api_key},
@@ -945,7 +945,13 @@ async def _call_gemini_single_model(
     return ""
 
 
-async def _discover_gemini_flash_model(gemini_api_key: str) -> str:
+_NON_TEXT_GEMINI_RE = re.compile(
+    r"(tts|image|audio|live|embed|vision|robotics|computer-use|omni|aqa|bison|gecko|imagen|veo|lyria)",
+    re.I,
+)
+
+
+async def _discover_gemini_flash_models(gemini_api_key: str) -> list[str]:
     async with httpx.AsyncClient(timeout=15.0) as client:
         resp = await client.get(
             "https://generativelanguage.googleapis.com/v1beta/models",
@@ -953,15 +959,57 @@ async def _discover_gemini_flash_model(gemini_api_key: str) -> str:
         )
         data = resp.json() if resp.content else {}
     models = data.get("models") if isinstance(data.get("models"), list) else []
-    usable = [
-        m for m in models
-        if isinstance(m, dict)
-        and "generateContent" in (m.get("supportedGenerationMethods") or [])
-        and "flash" in str(m.get("name") or "").lower()
-    ]
-    preferred = next((m for m in usable if re.search(r"2\.5|3\.|latest", str(m.get("name") or ""), re.I)), None)
-    chosen = preferred or (usable[0] if usable else None)
-    return re.sub(r"^models/", "", str(chosen["name"])) if chosen and chosen.get("name") else ""
+    names: list[str] = []
+    for m in models:
+        if not isinstance(m, dict):
+            continue
+        if "generateContent" not in (m.get("supportedGenerationMethods") or []):
+            continue
+        clean = re.sub(r"^models/", "", str(m.get("name") or "")).strip()
+        if not clean or "flash" not in clean.lower():
+            continue
+        if _NON_TEXT_GEMINI_RE.search(clean):
+            continue
+        names.append(clean)
+
+    def _rank(name: str) -> tuple[int, str]:
+        low = name.lower()
+        if low == "gemini-flash-lite-latest":
+            return (0, low)
+        if low == "gemini-flash-latest":
+            return (1, low)
+        if "3.5-flash-lite" in low:
+            return (2, low)
+        if "3.5-flash" in low:
+            return (3, low)
+        if "3.1-flash" in low or "3-flash" in low:
+            return (4, low)
+        if "2.5-flash" in low:
+            return (5, low)
+        if "latest" in low:
+            return (6, low)
+        return (7, low)
+
+    return sorted(dict.fromkeys(names), key=_rank)
+
+
+def _is_retryable_gemini_model_error(err: Exception) -> bool:
+    code = getattr(err, "status_code", None)
+    msg = str(err).lower()
+    if code in (404, 429, 503):
+        return True
+    if code == 400 and ("modalit" in msg or "not supported" in msg):
+        return True
+    return any(
+        k in msg
+        for k in (
+            "no longer available",
+            "not found",
+            "high demand",
+            "overloaded",
+            "response modalities",
+        )
+    )
 
 
 async def call_gemini_text(
@@ -973,7 +1021,15 @@ async def call_gemini_text(
 ) -> str:
     global _cached_working_gemini_model, _last_gemini_error
     candidates: list[str] = []
-    for m in (_cached_working_gemini_model, "gemini-2.5-flash", "gemini-2.0-flash"):
+    for m in (
+        _cached_working_gemini_model,
+        "gemini-flash-lite-latest",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-flash-latest",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+    ):
         if m and m not in candidates:
             candidates.append(m)
 
@@ -988,23 +1044,32 @@ async def call_gemini_text(
             return text
         except Exception as err:
             last_err = err
-            msg = str(err).lower()
-            if getattr(err, "status_code", None) == 404 or "no longer available" in msg or "not found" in msg:
+            if _is_retryable_gemini_model_error(err):
                 continue
             _last_gemini_error = str(err)
             raise
 
     try:
-        discovered = await _discover_gemini_flash_model(gemini_api_key)
+        discovered_list = await _discover_gemini_flash_models(gemini_api_key)
     except Exception:
-        discovered = ""
-    if discovered and discovered not in candidates:
-        text = await _call_gemini_single_model(
-            gemini_api_key, discovered, prompt, max_output_tokens, temperature, extra_gen_config
-        )
-        _cached_working_gemini_model = discovered
-        _last_gemini_error = ""
-        return text
+        discovered_list = []
+
+    for discovered in discovered_list:
+        if discovered in candidates:
+            continue
+        try:
+            text = await _call_gemini_single_model(
+                gemini_api_key, discovered, prompt, max_output_tokens, temperature, extra_gen_config
+            )
+            _cached_working_gemini_model = discovered
+            _last_gemini_error = ""
+            return text
+        except Exception as err:
+            last_err = err
+            if _is_retryable_gemini_model_error(err):
+                continue
+            _last_gemini_error = str(err)
+            raise
 
     _last_gemini_error = str(last_err) if last_err else "Model Gemini tidak tersedia."
     raise last_err or RuntimeError("Model Gemini tidak tersedia.")
@@ -1270,7 +1335,9 @@ def build_menu_help_text(
     for idx, m in enumerate(active, 1):
         cmd_hint = f" ({fmt(style, '/' + m['command'], 'code')})" if m["command"] else ""
         prefix = f"{fmt(style, f'{idx}.', 'b')} " if numbered else "• "
-        desc_text = f" — {m['description']}" if m["description"] and m["description"] != m["label"] else ""
+        raw_desc = m["description"] if m["description"] and m["description"] != m["label"] else ""
+        safe_desc = escape_html(raw_desc) if style == "html" else raw_desc
+        desc_text = f" — {safe_desc}" if safe_desc else ""
         lines.append(f"{prefix}{fmt(style, m['label'], 'b')}{cmd_hint}{desc_text}")
 
     ai_tip = (

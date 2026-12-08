@@ -8,7 +8,7 @@ from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.dependencies import AuthenticatedPrincipal
-from app.models.core_models import Unit
+from app.models.core_models import Setting, Unit
 from app.models.product_models import ItemPrice, ItemProduct, ItemUnit
 from app.models.transaction_models import StockCard
 from app.modules.audit_logs.service import record_audit
@@ -33,6 +33,20 @@ def _to_int(val, default: int = 0) -> int:
         return int(float(str(val)))
     except (TypeError, ValueError):
         return default
+
+
+def _apply_item_name_case(db: Session, nama_item: str, tipe_item: str) -> str:
+    """Enforce configured uppercase rule for Jasa and/or Barang item names."""
+    clean = (nama_item or "").strip()
+    if not clean:
+        return clean
+    row = db.scalar(select(Setting).order_by(Setting.id.asc()).limit(1))
+    is_jasa = (tipe_item or "").strip().lower() == "jasa"
+    if is_jasa:
+        force_upper = True if row is None else bool(row.uppercase_nama_jasa)
+    else:
+        force_upper = False if row is None else bool(row.uppercase_nama_barang)
+    return clean.upper() if force_upper else clean
 
 
 def get_next_item_code(db: Session, tipe_item: str | None = None, reserved: set[str] | None = None) -> str:
@@ -358,11 +372,11 @@ def _save_item_units(db: Session, product_id: int, satuan_list: list[dict]) -> N
 
 def create_item_mahir(db: Session, payload: dict, actor: AuthenticatedPrincipal) -> str:
     data_umum = payload.get("dataUmum") or {}
-    nama_item = (data_umum.get("nama_item") or "").strip()
+    tipe_item = "Jasa" if (data_umum.get("tipe_item") or "") == "Jasa" else "Barang"
+    nama_item = _apply_item_name_case(db, data_umum.get("nama_item") or "", tipe_item)
     if not nama_item:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Nama item wajib diisi!"})
 
-    tipe_item = "Jasa" if (data_umum.get("tipe_item") or "") == "Jasa" else "Barang"
     kode_item = (data_umum.get("kode_item") or "").strip().upper() or get_next_item_code(db, tipe_item)
     satuan_list = payload.get("satuanList") or []
     barcodes = [u.get("barcode") for u in satuan_list]
@@ -411,11 +425,11 @@ def update_item_mahir(db: Session, product_id: int, payload: dict, actor: Authen
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"success": False, "message": "Produk tidak ditemukan."})
 
     data_umum = payload.get("dataUmum") or {}
-    nama_item = (data_umum.get("nama_item") or "").strip()
+    tipe_item = "Jasa" if (data_umum.get("tipe_item") or "") == "Jasa" else "Barang"
+    nama_item = _apply_item_name_case(db, data_umum.get("nama_item") or "", tipe_item)
     if not nama_item:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Nama item wajib diisi!"})
 
-    tipe_item = "Jasa" if (data_umum.get("tipe_item") or "") == "Jasa" else "Barang"
     kode_item = (data_umum.get("kode_item") or prod.kode_item or "").strip().upper() or get_next_item_code(db, tipe_item)
     satuan_list = payload.get("satuanList") or []
     barcodes = [u.get("barcode") for u in satuan_list]
@@ -470,7 +484,8 @@ def datasheet_row_update(
     if prod is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"success": False, "message": "Produk tidak ditemukan."})
 
-    nama_item = (payload.get("nama_item") or "").strip()
+    tipe_item = "Jasa" if (payload.get("tipe_item") or "").strip().lower() == "jasa" else "Barang"
+    nama_item = _apply_item_name_case(db, payload.get("nama_item") or "", tipe_item)
     if not nama_item:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Nama item wajib diisi!"})
 
@@ -478,7 +493,6 @@ def datasheet_row_update(
     kode_item = (payload.get("kode_item") or "").strip().upper() or clean_barcode or f"BRG-{product_id:05d}"
     _validate_identifiers(db, kode_item=kode_item, barcodes=[clean_barcode], exclude_product_id=product_id)
 
-    tipe_item = "Jasa" if (payload.get("tipe_item") or "").strip().lower() == "jasa" else "Barang"
     satuan = (payload.get("satuan") or "Pcs").strip() or "Pcs"
     harga_pokok = _to_decimal(payload.get("harga_pokok"))
     stok_minimal = max(0, _to_int(payload.get("stok_minimal"), 5))
@@ -754,14 +768,13 @@ def import_items(db: Session, items: list[dict], branch_id: int, actor: Authenti
 
     for idx, row in enumerate(items):
         row_label = f"Baris {idx + 2}"
-        nama_item = (row.get("nama_item") or "").strip()[:150]
-        if not nama_item:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": f"{row_label}: nama_item wajib diisi."})
-
         jenis = (row.get("jenis") or "").strip()[:50]
         raw_tipe = (row.get("tipe_item") or "").strip()
         tipe_item = "Jasa" if (raw_tipe == "Jasa" or jenis.lower() == "jasa") else "Barang"
         is_jasa = tipe_item == "Jasa"
+        nama_item = _apply_item_name_case(db, row.get("nama_item") or "", tipe_item)[:150]
+        if not nama_item:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": f"{row_label}: nama_item wajib diisi."})
 
         kode_item = (row.get("kode_item") or "").strip().upper()[:50]
         if not kode_item:

@@ -50,6 +50,8 @@ def serialize_settings(row: Setting | None) -> dict | None:
         "stempel_toko": row.stempel_toko,
         "auto_backup": 1 if row.auto_backup else 0,
         "min_profit_percent": f"{row.min_profit_percent:.2f}" if row.min_profit_percent is not None else "2.00",
+        "uppercase_nama_jasa": 1 if row.uppercase_nama_jasa else 0,
+        "uppercase_nama_barang": 1 if row.uppercase_nama_barang else 0,
         "google_drive_email": row.google_drive_email,
         "google_drive_auto_backup": 1 if row.google_drive_auto_backup else 0,
         "google_drive_folder_id": row.google_drive_folder_id,
@@ -142,6 +144,14 @@ async def update_store_settings(db: Session, request: Request, actor: Authentica
     if "auto_print_struk" in form_data and form_data["auto_print_struk"] is not None:
         val = str(form_data["auto_print_struk"]).strip().lower()
         row.auto_print_struk = val in {"1", "true", "yes"}
+
+    if "uppercase_nama_jasa" in form_data and form_data["uppercase_nama_jasa"] is not None:
+        val = str(form_data["uppercase_nama_jasa"]).strip().lower()
+        row.uppercase_nama_jasa = val in {"1", "true", "yes"}
+
+    if "uppercase_nama_barang" in form_data and form_data["uppercase_nama_barang"] is not None:
+        val = str(form_data["uppercase_nama_barang"]).strip().lower()
+        row.uppercase_nama_barang = val in {"1", "true", "yes"}
 
     if "min_profit_percent" in form_data and form_data["min_profit_percent"] is not None:
         try:

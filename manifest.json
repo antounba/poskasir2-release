@@ -1,10 +1,10 @@
 {
-  "version": "2.8.14-v2",
-  "latest_version": "2.8.14-v2",
-  "notes": "URL Webhook Telegram kini dapat diedit dan disimpan permanen di database (mendukung domain HTTPS publik walau diakses dari jaringan lokal).",
-  "release_notes": "URL Webhook Telegram kini dapat diedit dan disimpan permanen di database (mendukung domain HTTPS publik walau diakses dari jaringan lokal).",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.14-v2.zip",
-  "sha256": "1852135811e4e4b37f797282fde90677366ce7980874178adda33d409582f96b",
+  "version": "2.8.15-v2",
+  "latest_version": "2.8.15-v2",
+  "notes": "Setting warna kategori pencarian Kasir POS, pengaturan auto-kapital nama Jasa/Barang, kontras Mode Gelap (Total Belanja, header input, Form Item Mahir), & perbaikan webhook Telegram + model Gemini AI.",
+  "release_notes": "Setting warna kategori pencarian Kasir POS, pengaturan auto-kapital nama Jasa/Barang, kontras Mode Gelap (Total Belanja, header input, Form Item Mahir), & perbaikan webhook Telegram + model Gemini AI.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.15-v2.zip",
+  "sha256": "e6b367ab7a61ccee283797ecd7a1cafae1866e83b0c03e2925641dfdc5ed91fa",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-07T12:48:55.378Z"
+  "released_at": "2026-12-08T06:24:09.160Z"
 }

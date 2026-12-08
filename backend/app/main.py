@@ -32,6 +32,16 @@ def _ensure_runtime_columns() -> None:
                 tg_cols = {col["name"] for col in inspector.get_columns("telegram_bot_settings")}
                 if "webhook_url" not in tg_cols:
                     conn.execute(text("ALTER TABLE telegram_bot_settings ADD COLUMN webhook_url VARCHAR(500)"))
+            if "categories" in tables:
+                cat_cols = {col["name"] for col in inspector.get_columns("categories")}
+                if "warna" not in cat_cols:
+                    conn.execute(text("ALTER TABLE categories ADD COLUMN warna VARCHAR(30)"))
+            if "settings" in tables:
+                set_cols = {col["name"] for col in inspector.get_columns("settings")}
+                if "uppercase_nama_jasa" not in set_cols:
+                    conn.execute(text("ALTER TABLE settings ADD COLUMN uppercase_nama_jasa BOOLEAN NOT NULL DEFAULT TRUE"))
+                if "uppercase_nama_barang" not in set_cols:
+                    conn.execute(text("ALTER TABLE settings ADD COLUMN uppercase_nama_barang BOOLEAN NOT NULL DEFAULT FALSE"))
     except Exception:
         # Never block startup if DB is managed externally or read-only during tests
         pass

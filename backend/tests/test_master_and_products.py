@@ -7,9 +7,16 @@ def test_master_lookups_and_default_customer_protection(client):
     admin_tok = login_token(client, "admin", "admin123")
     headers = auth_headers(admin_tok)
 
-    # Units, Categories, Brands, Suppliers
+    # Units, Categories (with theme color), Brands, Suppliers
     assert client.post("/api/units", headers=headers, json={"nama_satuan": "Dus"}).status_code == 200
-    assert client.post("/api/categories", headers=headers, json={"nama_kategori": "ATK", "keterangan": "Alat Tulis"}).status_code == 200
+    assert client.post("/api/categories", headers=headers, json={"nama_kategori": "ATK", "keterangan": "Alat Tulis", "warna": "yellow"}).status_code == 200
+    cats = client.get("/api/categories", headers=headers).json()["data"]
+    atk_cat = next(c for c in cats if c["nama_kategori"] == "ATK")
+    assert atk_cat["warna"] == "yellow"
+    assert client.patch(f"/api/categories/{atk_cat['id']}/color", headers=headers, json={"warna": "emerald"}).status_code == 200
+    assert client.patch(f"/api/categories/{atk_cat['id']}/color", headers=headers, json={"warna": "invalid_color"}).status_code == 400
+    cats_after = client.get("/api/categories", headers=headers).json()["data"]
+    assert next(c for c in cats_after if c["id"] == atk_cat["id"])["warna"] == "emerald"
     assert client.post("/api/brands", headers=headers, json={"nama_merek": "Joyko"}).status_code == 200
     sup_res = client.post("/api/suppliers", headers=headers, json={"nama": "PT Sumber Jaya", "telepon": "08123"})
     assert sup_res.status_code == 200
@@ -144,7 +151,7 @@ def test_item_mahir_datasheet_and_bulk_import(client):
     )
     assert res_no_bc.status_code == 200
     all_prods_2 = client.get("/api/products", headers=headers).json()["data"]
-    no_bc_item = next(x for x in all_prods_2 if x["nama_item"] == "Cetak Dokumen Warna")
+    no_bc_item = next(x for x in all_prods_2 if x["nama_item"] == "CETAK DOKUMEN WARNA")
     assert no_bc_item["kode_item"].startswith("JS")
     assert no_bc_item["barcode"] == ""
     assert no_bc_item["item_units"][0]["barcode"] is None
@@ -265,3 +272,88 @@ def test_item_mahir_datasheet_and_bulk_import(client):
         (1, "5100.00"),
         (12, "4200.00"),
     ]
+
+
+def test_uppercase_item_name_rules_for_jasa_and_barang(client):
+    admin_tok = login_token(client, "admin", "admin123")
+    headers = auth_headers(admin_tok)
+
+    # Default: Jasa uppercase=True, Barang uppercase=False
+    cfg = client.get("/api/settings", headers=headers).json()["data"]
+    assert cfg["uppercase_nama_jasa"] == 1
+    assert cfg["uppercase_nama_barang"] == 0
+
+    # Create Jasa -> saved as UPPERCASE
+    r_jasa = client.post(
+        "/api/products/item-mahir",
+        headers=headers,
+        json={
+            "dataUmum": {"tipe_item": "Jasa", "nama_item": "cetak foto 4x6"},
+            "satuanList": [{"nama_satuan": "Lembar", "konversi": 1, "harga_pokok": 0, "is_default_unit": 1}],
+            "skemaHarga": {"tipeHarga": "Berdasarkan Satuan", "hargaJualList": [{"unit_name": "Lembar", "harga_jual": 3000}]},
+        },
+    )
+    assert r_jasa.status_code == 200
+    prods = client.get("/api/products", headers=headers).json()["data"]
+    jasa_row = next(p for p in prods if p["kode_item"] == r_jasa.json()["kode_item"])
+    assert jasa_row["nama_item"] == "CETAK FOTO 4X6"
+
+    # Toggle: disable Jasa uppercase, enable Barang uppercase
+    r_upd_cfg = client.put(
+        "/api/settings",
+        headers=headers,
+        json={"uppercase_nama_jasa": 0, "uppercase_nama_barang": 1},
+    )
+    assert r_upd_cfg.status_code == 200
+    cfg2 = client.get("/api/settings", headers=headers).json()["data"]
+    assert cfg2["uppercase_nama_jasa"] == 0
+    assert cfg2["uppercase_nama_barang"] == 1
+
+    # Create Jasa (uppercase OFF) -> keeps original case
+    r_jasa2 = client.post(
+        "/api/products/item-mahir",
+        headers=headers,
+        json={
+            "dataUmum": {"tipe_item": "Jasa", "nama_item": "Jilid Spiral"},
+            "satuanList": [{"nama_satuan": "Buku", "konversi": 1, "harga_pokok": 0, "is_default_unit": 1}],
+            "skemaHarga": {"tipeHarga": "Berdasarkan Satuan", "hargaJualList": [{"unit_name": "Buku", "harga_jual": 5000}]},
+        },
+    )
+    assert r_jasa2.status_code == 200
+    prods2 = client.get("/api/products", headers=headers).json()["data"]
+    assert next(p for p in prods2 if p["kode_item"] == r_jasa2.json()["kode_item"])["nama_item"] == "Jilid Spiral"
+
+    # Create Barang (uppercase ON) -> saved as UPPERCASE
+    r_brg = client.post(
+        "/api/products/item-mahir",
+        headers=headers,
+        json={
+            "dataUmum": {"tipe_item": "Barang", "nama_item": "kertas hvs a4 75gr"},
+            "satuanList": [{"nama_satuan": "Rim", "konversi": 1, "harga_pokok": 40000, "is_default_unit": 1}],
+            "skemaHarga": {"tipeHarga": "Berdasarkan Satuan", "hargaJualList": [{"unit_name": "Rim", "harga_jual": 50000}]},
+        },
+    )
+    assert r_brg.status_code == 200
+    prods3 = client.get("/api/products", headers=headers).json()["data"]
+    brg_row = next(p for p in prods3 if p["kode_item"] == r_brg.json()["kode_item"])
+    assert brg_row["nama_item"] == "KERTAS HVS A4 75GR"
+
+    # Datasheet update also obeys the rule
+    r_ds = client.put(
+        f"/api/products/datasheet-row/{brg_row['id']}",
+        headers=headers,
+        json={
+            "kode_item": brg_row["kode_item"],
+            "barcode": "",
+            "nama_item": "kertas hvs f4 75gr",
+            "tipe_item": "Barang",
+            "satuan": "Rim",
+            "harga_pokok": 42000,
+            "harga_jual": 52000,
+            "stok": 5,
+            "stok_minimal": 2,
+        },
+    )
+    assert r_ds.status_code == 200
+    prods4 = client.get("/api/products", headers=headers).json()["data"]
+    assert next(p for p in prods4 if p["id"] == brg_row["id"])["nama_item"] == "KERTAS HVS F4 75GR"

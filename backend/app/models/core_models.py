@@ -58,6 +58,8 @@ class Setting(Base):
     stempel_toko: Mapped[str | None] = mapped_column(Text, nullable=True)
     auto_backup: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     min_profit_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=Decimal("2.00"))
+    uppercase_nama_jasa: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    uppercase_nama_barang: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     google_drive_refresh_token: Mapped[str | None] = mapped_column(Text, nullable=True)
     google_drive_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     google_drive_auto_backup: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -90,6 +92,7 @@ class Category(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     nama_kategori: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     keterangan: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    warna: Mapped[str | None] = mapped_column(String(30), nullable=True)
 
 
 class Brand(Base):
