@@ -400,6 +400,10 @@ async def route_get_version(
     release_notes = ""
     download_url = ""
     sha256 = ""
+    apk_url = ""
+    apk_version = ""
+    apk_filename = ""
+    apk_sha256 = ""
     check_error = None
 
     if check == "1" and cfg.manifest_url:
@@ -414,6 +418,10 @@ async def route_get_version(
                     release_notes = str(manifest.get("release_notes") or manifest.get("notes") or "")
                     download_url = str(manifest.get("download_url") or "")
                     sha256 = str(manifest.get("sha256") or "")
+                    apk_url = str(manifest.get("apk_url") or "")
+                    apk_version = str(manifest.get("apk_version") or (latest_version if apk_url else ""))
+                    apk_filename = str(manifest.get("apk_filename") or "")
+                    apk_sha256 = str(manifest.get("apk_sha256") or "")
                 else:
                     check_error = f"Manifest merespons HTTP {resp.status_code}"
         except Exception as exc:
@@ -429,6 +437,10 @@ async def route_get_version(
         "releaseNotes": release_notes,
         "downloadUrl": download_url,
         "sha256": sha256,
+        "apkUrl": apk_url,
+        "apkVersion": apk_version,
+        "apkFilename": apk_filename,
+        "apkSha256": apk_sha256,
         "source": cfg.github_repo,
         "checkError": check_error,
         "migrations": {"lastMigration": cfg.last_migration},

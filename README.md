@@ -5,8 +5,9 @@ Repository rilis resmi **POSKasir V2** (`React + Vite + Python FastAPI + Postgre
 - **Versi Terbaru:** `v2.8.15-v2`
 - **Manifest URL:** `https://raw.githubusercontent.com/antounba/poskasir2-release/main/manifest.json`
 - **Paket ZIP:** `poskasir2-v2.8.15-v2.zip`
-- **SHA-256:** `e6b367ab7a61ccee283797ecd7a1cafae1866e83b0c03e2925641dfdc5ed91fa`
+- **SHA-256:** `89af4f1a9ab61d68525780faf8da2e40c6b749de737764d2a5e95b8b3abc50ba`
 - **Installer Client Windows (GUI Wizard):** [Setup-POSKasir-V2.exe](https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe)
+- **Aplikasi Android (APK):** [POSKasir-V2-v2.8.15.apk](https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.15.apk)
 
 ## Instalasi Cepat Server aaPanel (Linux VPS)
 ```bash
