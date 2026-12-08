@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     APP_ENV: str = "development"
-    APP_VERSION: str = "2.8.15-v2"
+    APP_VERSION: str = "2.8.16-v2"
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 

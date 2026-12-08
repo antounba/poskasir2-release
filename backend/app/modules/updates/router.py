@@ -351,9 +351,19 @@ def _schedule_restart() -> bool:
         except Exception as exc:  # pragma: no cover - shutdown hook
             logger.warning("Gagal mengirim sinyal restart: %s", exc)
 
+    def _force_exit() -> None:
+        # Pastikan proses benar-benar keluar agar systemd (Restart=always) memuat kode baru
+        # meskipun koneksi SSE /api/qris/stream masih terbuka.
+        os._exit(0)  # pragma: no cover - shutdown fallback
+
     timer = threading.Timer(1.5, _trigger)
     timer.daemon = True
     timer.start()
+
+    # Fallback paksa keluar 3 detik setelah sinyal graceful agar tidak tersangkut SSE
+    force_timer = threading.Timer(4.5, _force_exit)
+    force_timer.daemon = True
+    force_timer.start()
     return True
 
 

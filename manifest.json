@@ -1,14 +1,14 @@
 {
-  "version": "2.8.15-v2",
-  "latest_version": "2.8.15-v2",
-  "notes": "Setting warna kategori pencarian Kasir POS, pengaturan auto-kapital nama Jasa/Barang, kontras Mode Gelap, perbaikan Telegram/Gemini AI, & dukungan update APK Android lewat GitHub.",
-  "release_notes": "Setting warna kategori pencarian Kasir POS, pengaturan auto-kapital nama Jasa/Barang, kontras Mode Gelap, perbaikan Telegram/Gemini AI, & dukungan update APK Android lewat GitHub.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.15-v2.zip",
-  "sha256": "89af4f1a9ab61d68525780faf8da2e40c6b749de737764d2a5e95b8b3abc50ba",
+  "version": "2.8.16-v2",
+  "latest_version": "2.8.16-v2",
+  "notes": "Sidebar mini-menu bergaya modern + toggle PanelLeft, pill versi/update simpel di navbar, perbaikan auto-restart SSE aaPanel, & APK Android v2.8.16.",
+  "release_notes": "Sidebar mini-menu bergaya modern + toggle PanelLeft, pill versi/update simpel di navbar, perbaikan auto-restart SSE aaPanel, & APK Android v2.8.16.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.16-v2.zip",
+  "sha256": "7d5bf4fd7eced324871daf93171a7cd22f81d0061a76e52df332b9eb837b00bd",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.15.apk",
-  "apk_version": "2.8.15-v2",
-  "apk_filename": "POSKasir-V2-v2.8.15.apk",
-  "apk_sha256": "e73aa1e82ad5d8a2a5935da8fc2db63b48b3d5109f66a48207eec0bd95f11b9e",
-  "released_at": "2026-12-08T06:34:44.069Z"
+  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.16.apk",
+  "apk_version": "2.8.16-v2",
+  "apk_filename": "POSKasir-V2-v2.8.16.apk",
+  "apk_sha256": "5f5bf43716f139bab60c7b0ca558ca786686ab72ef11bb2d4f63ea21253a4e2a",
+  "released_at": "2026-12-08T13:43:35.456Z"
 }
