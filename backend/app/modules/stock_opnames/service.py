@@ -12,7 +12,14 @@ from app.modules.audit_logs.service import record_audit
 from app.modules.stock_movements.service import append_stock_movement, get_latest_stock, resolve_unit_conversion
 
 
-def adjust_single_stock(db: Session, payload: dict, branch_id: int, actor: AuthenticatedPrincipal) -> int:
+def adjust_single_stock(
+    db: Session,
+    payload: dict,
+    branch_id: int,
+    actor: AuthenticatedPrincipal,
+    *,
+    commit: bool = True,
+) -> int:
     product_id = int(payload["product_id"])
     mode = (payload.get("tipe_penyesuaian") or "MASUK").strip().upper()
     if mode not in {"MASUK", "KELUAR", "OPNAME"}:
@@ -48,7 +55,10 @@ def adjust_single_stock(db: Session, payload: dict, branch_id: int, actor: Authe
             )
         )
         if selisih == 0:
-            db.commit()
+            if commit:
+                db.commit()
+            else:
+                db.flush()
             return current_saldo
         qty_masuk = selisih if selisih > 0 else 0
         qty_keluar = abs(selisih) if selisih < 0 else 0
@@ -81,11 +91,21 @@ def adjust_single_stock(db: Session, payload: dict, branch_id: int, actor: Authe
         old_values={"saldo_stok": current_saldo},
         new_values={"saldo_stok": new_saldo, "mode": mode, "unit": unit_name, "qty": qty},
     )
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return new_saldo
 
 
-def adjust_batch_stock(db: Session, payload: dict, branch_id: int, actor: AuthenticatedPrincipal) -> list[dict]:
+def adjust_batch_stock(
+    db: Session,
+    payload: dict,
+    branch_id: int,
+    actor: AuthenticatedPrincipal,
+    *,
+    commit: bool = True,
+) -> list[dict]:
     mode = (payload.get("tipe_penyesuaian") or "").strip().upper()
     if mode not in {"MASUK", "KELUAR"}:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "tipe_penyesuaian batch harus MASUK atau KELUAR."})
@@ -146,7 +166,10 @@ def adjust_batch_stock(db: Session, payload: dict, branch_id: int, actor: Authen
         entity_id=ref_no,
         new_values={"mode": mode, "count": len(results)},
     )
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return results
 
 

@@ -166,3 +166,52 @@ def test_offline_sync_idempotency_prevents_double_sale(client):
     assert res2.json()["data"]["duplicates"] == 1
     assert res2.json()["data"]["synced"] == 0
     assert client.get("/api/products", headers=headers).json()["data"][0]["stok"] == 8
+
+
+def test_offline_sync_stock_adjustment_and_batch_idempotent(client):
+    admin_tok = login_token(client, "admin", "admin123")
+    headers = auth_headers(admin_tok, branch_id=1)
+    prod_id = _seed_product_with_stock(client, admin_tok, branch_id=1, qty_pcs=10)
+
+    cid_batch = str(uuid.uuid4())
+    batch_payload = {
+        "tipe_penyesuaian": "MASUK",
+        "items": [{"product_id": prod_id, "unit_name": "Rim", "qty": 5}],
+        "keterangan": "Tambah stok offline batch",
+    }
+    res1 = client.post(
+        "/api/offline-sync/push",
+        headers=headers,
+        json={"transactions": [{"client_transaction_id": cid_batch, "entity_type": "stock_adjustment_batch", "payload": batch_payload}]},
+    )
+    assert res1.status_code == 200
+    assert res1.json()["data"]["synced"] == 1
+    assert client.get("/api/products", headers=headers).json()["data"][0]["stok"] == 15
+
+    # Replay same batch id -> DUPLICATE, stock stays 15
+    res2 = client.post(
+        "/api/offline-sync/push",
+        headers=headers,
+        json={"transactions": [{"client_transaction_id": cid_batch, "entity_type": "stock_adjustment_batch", "payload": batch_payload}]},
+    )
+    assert res2.status_code == 200
+    assert res2.json()["data"]["duplicates"] == 1
+    assert client.get("/api/products", headers=headers).json()["data"][0]["stok"] == 15
+
+    # Single OPNAME offline adjustment -> sets stock to 22
+    cid_opname = str(uuid.uuid4())
+    opname_payload = {
+        "product_id": prod_id,
+        "unit_name": "Rim",
+        "qty": 22,
+        "tipe_penyesuaian": "OPNAME",
+        "keterangan": "Opname fisik offline",
+    }
+    res3 = client.post(
+        "/api/offline-sync/push",
+        headers=headers,
+        json={"transactions": [{"client_transaction_id": cid_opname, "entity_type": "stock_adjustment", "payload": opname_payload}]},
+    )
+    assert res3.status_code == 200
+    assert res3.json()["data"]["synced"] == 1
+    assert client.get("/api/products", headers=headers).json()["data"][0]["stok"] == 22

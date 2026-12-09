@@ -1,10 +1,10 @@
 {
-  "version": "2.8.18-v2",
-  "latest_version": "2.8.18-v2",
-  "notes": "Sidebar mini-menu modern & pill versi navbar kembali aktif, default selalu mini menu dan otomatis kembali ke mini setelah 15 detik saat diperluas, serta perbaikan auto-heal path frontend saat migrasi folder.",
-  "release_notes": "Sidebar mini-menu modern & pill versi navbar kembali aktif, default selalu mini menu dan otomatis kembali ke mini setelah 15 detik saat diperluas, serta perbaikan auto-heal path frontend saat migrasi folder.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.18-v2.zip",
-  "sha256": "163d4de06da866c247635e8db4b28a95f7be6777a38800482313efa864c2aa96",
+  "version": "2.8.19-v2",
+  "latest_version": "2.8.19-v2",
+  "notes": "Dukungan Tambah Stok, Stok Keluar, dan Opname Fisik saat offline (disimpan ke antrean lokal, langsung memperbarui cache stok kasir, dan otomatis upload ke server saat online kembali).",
+  "release_notes": "Dukungan Tambah Stok, Stok Keluar, dan Opname Fisik saat offline (disimpan ke antrean lokal, langsung memperbarui cache stok kasir, dan otomatis upload ke server saat online kembali).",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.19-v2.zip",
+  "sha256": "16914f1c45e5d008141fbe022374d8ac37d47e1772492743cec12e5c5c642d05",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-09T06:20:52.925Z"
+  "released_at": "2026-12-09T09:33:04.399Z"
 }

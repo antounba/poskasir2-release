@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import AuthenticatedPrincipal
 from app.models.core_models import OfflineSyncLog
 from app.modules.sales.service import create_sale
+from app.modules.stock_opnames.service import adjust_batch_stock, adjust_single_stock
 
 
 def _payload_digest(payload: dict) -> str:
@@ -44,7 +45,7 @@ def push_offline_transactions(
             )
             continue
 
-        if entity_type != "sale":
+        if entity_type not in {"sale", "stock_adjustment", "stock_adjustment_batch"}:
             failed += 1
             results.append(
                 {
@@ -58,13 +59,26 @@ def push_offline_transactions(
         payload["client_transaction_id"] = cid
         try:
             with db.begin_nested():
-                sale_res = create_sale(db, payload, branch_id, actor, commit=False)
-                server_id = sale_res["saleId"]
-                sync_status = "DUPLICATE" if sale_res.get("idempotent_replay") else "SYNCED"
+                if entity_type == "sale":
+                    sale_res = create_sale(db, payload, branch_id, actor, commit=False)
+                    server_id = sale_res["saleId"]
+                    sync_status = "DUPLICATE" if sale_res.get("idempotent_replay") else "SYNCED"
+                    extra_result = {"no_faktur": sale_res["no_faktur"]}
+                elif entity_type == "stock_adjustment":
+                    new_saldo = adjust_single_stock(db, payload, branch_id, actor, commit=False)
+                    server_id = int(payload["product_id"])
+                    sync_status = "SYNCED"
+                    extra_result = {"saldo_stok": new_saldo}
+                else:
+                    batch_results = adjust_batch_stock(db, payload, branch_id, actor, commit=False)
+                    server_id = None
+                    sync_status = "SYNCED"
+                    extra_result = {"items_updated": len(batch_results)}
+
                 db.add(
                     OfflineSyncLog(
                         client_transaction_id=cid,
-                        entity_type="sale",
+                        entity_type=entity_type,
                         branch_id=branch_id,
                         user_id=actor.id,
                         payload_hash=digest,
@@ -72,7 +86,7 @@ def push_offline_transactions(
                         server_record_id=server_id,
                     )
                 )
-            if sale_res.get("idempotent_replay"):
+            if sync_status == "DUPLICATE":
                 duplicates += 1
             else:
                 synced += 1
@@ -81,7 +95,7 @@ def push_offline_transactions(
                     "client_transaction_id": cid,
                     "status": sync_status,
                     "server_record_id": server_id,
-                    "no_faktur": sale_res["no_faktur"],
+                    **extra_result,
                 }
             )
         except Exception as exc:
