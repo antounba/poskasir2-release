@@ -53,22 +53,22 @@ function Find-NodeExe {
 }
 
 function Ensure-Postgres {
-    if (Test-TcpPort 5432) { return $true }
+    if (Test-TcpPort 5433) { return $true }
     $pgBat = Join-Path $rootDir "start-postgres.bat"
     if (-not (Test-Path $pgBat)) {
         Write-WatchdogLog "[ERROR] start-postgres.bat tidak ditemukan di $pgBat"
         return $false
     }
-    Write-WatchdogLog "Menjalankan PostgreSQL 16 (port 5432)..."
+    Write-WatchdogLog "Menjalankan PostgreSQL 16 (port 5433)..."
     Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "`"$pgBat`"" -WorkingDirectory $rootDir -WindowStyle Hidden
     for ($i = 0; $i -lt 40; $i++) {
         Start-Sleep -Milliseconds 500
-        if (Test-TcpPort 5432) {
-            Write-WatchdogLog "[OK] PostgreSQL 16 aktif di port 5432."
+        if (Test-TcpPort 5433) {
+            Write-WatchdogLog "[OK] PostgreSQL 16 aktif di port 5433."
             return $true
         }
     }
-    Write-WatchdogLog "[WARN] Port 5432 belum merespons setelah 20 detik."
+    Write-WatchdogLog "[WARN] Port 5433 belum merespons setelah 20 detik."
     return $false
 }
 
