@@ -1,10 +1,10 @@
 {
-  "version": "2.8.17-v2",
-  "latest_version": "2.8.17-v2",
-  "notes": "Mini menu selalu tampil default dan otomatis kembali ke mini menu setelah 15 detik saat diperluas.",
-  "release_notes": "Mini menu selalu tampil default dan otomatis kembali ke mini menu setelah 15 detik saat diperluas.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.17-v2.zip",
-  "sha256": "a6b6e4c4abf7e04bd8902bf45c7d1aee6112d55c55e3ec29d07405a8ebd3bf44",
+  "version": "2.8.18-v2",
+  "latest_version": "2.8.18-v2",
+  "notes": "Sidebar mini-menu modern & pill versi navbar kembali aktif, default selalu mini menu dan otomatis kembali ke mini setelah 15 detik saat diperluas, serta perbaikan auto-heal path frontend saat migrasi folder.",
+  "release_notes": "Sidebar mini-menu modern & pill versi navbar kembali aktif, default selalu mini menu dan otomatis kembali ke mini setelah 15 detik saat diperluas, serta perbaikan auto-heal path frontend saat migrasi folder.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.18-v2.zip",
+  "sha256": "163d4de06da866c247635e8db4b28a95f7be6777a38800482313efa864c2aa96",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-09T05:45:34.170Z"
+  "released_at": "2026-12-09T06:20:52.925Z"
 }

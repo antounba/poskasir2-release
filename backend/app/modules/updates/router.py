@@ -138,9 +138,17 @@ def _ensure_update_config(db: Session) -> AppUpdateConfig:
     dist_val = (row.frontend_dist_path or "").strip()
     dist_lower = dist_val.lower()
     is_v1_dist = "\\poskasir\\pos-app" in dist_lower or "/poskasir/pos-app" in dist_lower
+    dist_path = Path(dist_val) if dist_val else None
+    is_stale_internal_dist = bool(
+        dist_path
+        and dist_path.name.lower() == "dist"
+        and dist_path.parent.name.lower() == "pos-app"
+        and dist_path.resolve(strict=False) != _get_default_dist_dir().resolve(strict=False)
+    )
     needs_dist_heal = (
         not dist_val
         or is_v1_dist
+        or is_stale_internal_dist
         or (os.name != "nt" and "\\" in dist_val)
         or not Path(dist_val).exists()
     )
@@ -351,9 +359,19 @@ def _schedule_restart() -> bool:
         except Exception as exc:  # pragma: no cover - shutdown hook
             logger.warning("Gagal mengirim sinyal restart: %s", exc)
 
+    def _force_exit() -> None:
+        # Pastikan proses benar-benar keluar agar systemd (Restart=always) memuat kode baru
+        # meskipun koneksi SSE /api/qris/stream masih terbuka.
+        os._exit(0)  # pragma: no cover - shutdown fallback
+
     timer = threading.Timer(1.5, _trigger)
     timer.daemon = True
     timer.start()
+
+    # Fallback paksa keluar 3 detik setelah sinyal graceful agar tidak tersangkut SSE
+    force_timer = threading.Timer(4.5, _force_exit)
+    force_timer.daemon = True
+    force_timer.start()
     return True
 
 

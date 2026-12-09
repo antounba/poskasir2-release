@@ -16,6 +16,7 @@ ExecStart=/www/wwwroot/poskasir_v2/backend/.venv/bin/uvicorn app.main:app \
     --host 127.0.0.1 \
     --port 8000 \
     --workers 1 \
+    --timeout-graceful-shutdown 3 \
     --proxy-headers \
     --forwarded-allow-ips=127.0.0.1
 
