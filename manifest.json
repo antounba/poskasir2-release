@@ -1,10 +1,14 @@
 {
   "version": "2.8.20-v2",
   "latest_version": "2.8.20-v2",
-  "notes": "Fokus hijau muda + toggle zoom/sembul (+30%) di semua pencarian (Kasir POS, Pembelian, Order Barang, Stok) untuk mode Terang & Gelap, pindah Auto Stok ke Pengaturan, penyeragaman header biru-indigo di seluruh modal, serta Master Data baru (Kategori/Merek/Satuan model collapse & tab Pelanggan + Deposit terpadu dengan modal CRUD).",
-  "release_notes": "Fokus hijau muda + toggle zoom/sembul (+30%) di semua pencarian (Kasir POS, Pembelian, Order Barang, Stok) untuk mode Terang & Gelap, pindah Auto Stok ke Pengaturan, penyeragaman header biru-indigo di seluruh modal, serta Master Data baru (Kategori/Merek/Satuan model collapse & tab Pelanggan + Deposit terpadu dengan modal CRUD).",
+  "notes": "Fokus hijau muda + toggle zoom/sembul (+30%) di semua pencarian (Kasir POS, Pembelian, Order Barang, Stok) untuk mode Terang & Gelap, pindah Auto Stok ke Pengaturan, penyeragaman header biru-indigo di seluruh modal, Master Data baru (Kategori/Merek/Satuan model collapse & tab Pelanggan + Deposit terpadu dengan modal CRUD), serta APK Android v2.8.20.",
+  "release_notes": "Fokus hijau muda + toggle zoom/sembul (+30%) di semua pencarian (Kasir POS, Pembelian, Order Barang, Stok) untuk mode Terang & Gelap, pindah Auto Stok ke Pengaturan, penyeragaman header biru-indigo di seluruh modal, Master Data baru (Kategori/Merek/Satuan model collapse & tab Pelanggan + Deposit terpadu dengan modal CRUD), serta APK Android v2.8.20.",
   "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.20-v2.zip",
-  "sha256": "4cf1e9457dd832c64f2166ce51db1f86719cf046e2bdaf92c529a58629c7661a",
+  "sha256": "d317949bdd281dcca6f23b12fab62e3cd32bfd399fc82c1cd84e590910b430ce",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-14T06:11:14.405Z"
+  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.20.apk",
+  "apk_version": "2.8.20-v2",
+  "apk_filename": "POSKasir-V2-v2.8.20.apk",
+  "apk_sha256": "8c89da66e1641f3d763addaee3f877897d04a51e2348eb34c91724334835079b",
+  "released_at": "2026-12-14T07:21:49.995Z"
 }
