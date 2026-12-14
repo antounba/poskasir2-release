@@ -1,14 +1,14 @@
 {
-  "version": "2.8.20-v2",
-  "latest_version": "2.8.20-v2",
-  "notes": "Fokus hijau muda + toggle zoom/sembul (+30%) di semua pencarian (Kasir POS, Pembelian, Order Barang, Stok) untuk mode Terang & Gelap, pindah Auto Stok ke Pengaturan, penyeragaman header biru-indigo di seluruh modal, Master Data baru (Kategori/Merek/Satuan model collapse & tab Pelanggan + Deposit terpadu dengan modal CRUD), serta APK Android v2.8.20.",
-  "release_notes": "Fokus hijau muda + toggle zoom/sembul (+30%) di semua pencarian (Kasir POS, Pembelian, Order Barang, Stok) untuk mode Terang & Gelap, pindah Auto Stok ke Pengaturan, penyeragaman header biru-indigo di seluruh modal, Master Data baru (Kategori/Merek/Satuan model collapse & tab Pelanggan + Deposit terpadu dengan modal CRUD), serta APK Android v2.8.20.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.20-v2.zip",
-  "sha256": "d317949bdd281dcca6f23b12fab62e3cd32bfd399fc82c1cd84e590910b430ce",
+  "version": "2.8.21-v2",
+  "latest_version": "2.8.21-v2",
+  "notes": "v2.8.21-v2: Nol Cepat (x1.000) & shortcut nominal bayar (Ctrl+10/20/50/100/200, Alt+0..5, Alt+P), session otomatis berakhir saat jendela ditutup, tab khusus Aplikasi Kasir, Pengaturan Toko ringkas/collapsible, navigasi menu Pengaturan responsif HP/Tablet, serta APK Android v2.8.21-v2.",
+  "release_notes": "v2.8.21-v2: Nol Cepat (x1.000) & shortcut nominal bayar (Ctrl+10/20/50/100/200, Alt+0..5, Alt+P), session otomatis berakhir saat jendela ditutup, tab khusus Aplikasi Kasir, Pengaturan Toko ringkas/collapsible, navigasi menu Pengaturan responsif HP/Tablet, serta APK Android v2.8.21-v2.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.21-v2.zip",
+  "sha256": "7ea2a1975a7a4484ea405be09a8785e3a622d04b62d3a8f630d2d89afc85a0cd",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.20.apk",
-  "apk_version": "2.8.20-v2",
-  "apk_filename": "POSKasir-V2-v2.8.20.apk",
-  "apk_sha256": "8c89da66e1641f3d763addaee3f877897d04a51e2348eb34c91724334835079b",
-  "released_at": "2026-12-14T07:21:49.995Z"
+  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.21.apk",
+  "apk_version": "2.8.21-v2",
+  "apk_filename": "POSKasir-V2-v2.8.21.apk",
+  "apk_sha256": "53d4e76a82e35ce3afa6606d4a2c3912afc6511c8e8ea77525ef59a534ea7810",
+  "released_at": "2026-12-14T11:25:57.572Z"
 }
