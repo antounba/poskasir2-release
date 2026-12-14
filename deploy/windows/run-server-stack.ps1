@@ -53,22 +53,22 @@ function Find-NodeExe {
 }
 
 function Ensure-Postgres {
-    if (Test-TcpPort 5433) { return $true }
+    if ((Test-TcpPort 5433) -and (Test-TcpPort 9000) -and (Test-TcpPort 80)) { return $true }
     $pgBat = Join-Path $rootDir "start-postgres.bat"
     if (-not (Test-Path $pgBat)) {
         Write-WatchdogLog "[ERROR] start-postgres.bat tidak ditemukan di $pgBat"
         return $false
     }
-    Write-WatchdogLog "Menjalankan PostgreSQL 16 (port 5433)..."
+    Write-WatchdogLog "Menjalankan EnvKit stack (nginx, php, mariadb, postgres port 5433)..."
     Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "`"$pgBat`"" -WorkingDirectory $rootDir -WindowStyle Hidden
-    for ($i = 0; $i -lt 40; $i++) {
+    for ($i = 0; $i -lt 90; $i++) {
         Start-Sleep -Milliseconds 500
         if (Test-TcpPort 5433) {
-            Write-WatchdogLog "[OK] PostgreSQL 16 aktif di port 5433."
+            Write-WatchdogLog "[OK] PostgreSQL 18 (EnvKit) aktif di port 5433."
             return $true
         }
     }
-    Write-WatchdogLog "[WARN] Port 5433 belum merespons setelah 20 detik."
+    Write-WatchdogLog "[WARN] Port 5433 belum merespons setelah 45 detik."
     return $false
 }
 

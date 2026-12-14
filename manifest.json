@@ -1,10 +1,10 @@
 {
-  "version": "2.8.19-v2",
-  "latest_version": "2.8.19-v2",
-  "notes": "Dukungan Tambah Stok, Stok Keluar, dan Opname Fisik saat offline (disimpan ke antrean lokal, langsung memperbarui cache stok kasir, dan otomatis upload ke server saat online kembali).",
-  "release_notes": "Dukungan Tambah Stok, Stok Keluar, dan Opname Fisik saat offline (disimpan ke antrean lokal, langsung memperbarui cache stok kasir, dan otomatis upload ke server saat online kembali).",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.19-v2.zip",
-  "sha256": "16914f1c45e5d008141fbe022374d8ac37d47e1772492743cec12e5c5c642d05",
+  "version": "2.8.20-v2",
+  "latest_version": "2.8.20-v2",
+  "notes": "Fokus hijau muda + toggle zoom/sembul (+30%) di semua pencarian (Kasir POS, Pembelian, Order Barang, Stok) untuk mode Terang & Gelap, pindah Auto Stok ke Pengaturan, penyeragaman header biru-indigo di seluruh modal, serta Master Data baru (Kategori/Merek/Satuan model collapse & tab Pelanggan + Deposit terpadu dengan modal CRUD).",
+  "release_notes": "Fokus hijau muda + toggle zoom/sembul (+30%) di semua pencarian (Kasir POS, Pembelian, Order Barang, Stok) untuk mode Terang & Gelap, pindah Auto Stok ke Pengaturan, penyeragaman header biru-indigo di seluruh modal, serta Master Data baru (Kategori/Merek/Satuan model collapse & tab Pelanggan + Deposit terpadu dengan modal CRUD).",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.20-v2.zip",
+  "sha256": "4cf1e9457dd832c64f2166ce51db1f86719cf046e2bdaf92c529a58629c7661a",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-09T09:33:04.399Z"
+  "released_at": "2026-12-14T06:11:14.405Z"
 }
