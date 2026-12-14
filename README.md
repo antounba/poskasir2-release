@@ -2,12 +2,12 @@
 
 Repository rilis resmi **POSKasir V2** (`React + Vite + Python FastAPI + PostgreSQL 16`) untuk instalasi maupun pembaruan pada **PC Server Windows 11 (+ Cloudflare Tunnel)** maupun **Linux VPS / aaPanel**.
 
-- **Versi Terbaru:** `v2.8.21-v2`
+- **Versi Terbaru:** `v2.8.22-v2`
 - **Manifest URL:** `https://raw.githubusercontent.com/antounba/poskasir2-release/main/manifest.json`
-- **Paket ZIP:** `poskasir2-v2.8.21-v2.zip`
-- **SHA-256:** `7ea2a1975a7a4484ea405be09a8785e3a622d04b62d3a8f630d2d89afc85a0cd`
+- **Paket ZIP:** `poskasir2-v2.8.22-v2.zip`
+- **SHA-256:** `b57e373024bde327f27016e491f78a4a2704c378a9bbdd1d827642e61a270d0f`
 - **Installer Client Windows (GUI Wizard):** [Setup-POSKasir-V2.exe](https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe)
-- **Aplikasi Android (APK):** [POSKasir-V2-v2.8.21.apk](https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.21.apk)
+- **Aplikasi Android (APK):** [POSKasir-V2-v2.8.22.apk](https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.22.apk)
 
 ## Instalasi Cepat Server aaPanel (Linux VPS)
 ```bash

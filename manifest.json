@@ -1,14 +1,14 @@
 {
-  "version": "2.8.21-v2",
-  "latest_version": "2.8.21-v2",
-  "notes": "v2.8.21-v2: Nol Cepat (x1.000) & shortcut nominal bayar (Ctrl+10/20/50/100/200, Alt+0..5, Alt+P), session otomatis berakhir saat jendela ditutup, tab khusus Aplikasi Kasir, Pengaturan Toko ringkas/collapsible, navigasi menu Pengaturan responsif HP/Tablet, serta APK Android v2.8.21-v2.",
-  "release_notes": "v2.8.21-v2: Nol Cepat (x1.000) & shortcut nominal bayar (Ctrl+10/20/50/100/200, Alt+0..5, Alt+P), session otomatis berakhir saat jendela ditutup, tab khusus Aplikasi Kasir, Pengaturan Toko ringkas/collapsible, navigasi menu Pengaturan responsif HP/Tablet, serta APK Android v2.8.21-v2.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.21-v2.zip",
-  "sha256": "7ea2a1975a7a4484ea405be09a8785e3a622d04b62d3a8f630d2d89afc85a0cd",
+  "version": "2.8.22-v2",
+  "latest_version": "2.8.22-v2",
+  "notes": "v2.8.22-v2: Enter di modal Tarik QRIS langsung Buat QRIS & kirim ke Layar 2, pengaturan Konfirmasi Masuk Webhook/API QRIS seragam (BRI, DANA, dll.), Pengaturan 3 QRIS dinamis multi-penyedia (DANA, BRI, Midtrans, ShopeePay, Xendit, dll.) + simulator Sandbox & Production, semua tab Pengaturan collapsible di HP/Tablet, serta APK Android v2.8.22-v2.",
+  "release_notes": "v2.8.22-v2: Enter di modal Tarik QRIS langsung Buat QRIS & kirim ke Layar 2, pengaturan Konfirmasi Masuk Webhook/API QRIS seragam (BRI, DANA, dll.), Pengaturan 3 QRIS dinamis multi-penyedia (DANA, BRI, Midtrans, ShopeePay, Xendit, dll.) + simulator Sandbox & Production, semua tab Pengaturan collapsible di HP/Tablet, serta APK Android v2.8.22-v2.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.22-v2.zip",
+  "sha256": "b57e373024bde327f27016e491f78a4a2704c378a9bbdd1d827642e61a270d0f",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.21.apk",
-  "apk_version": "2.8.21-v2",
-  "apk_filename": "POSKasir-V2-v2.8.21.apk",
-  "apk_sha256": "53d4e76a82e35ce3afa6606d4a2c3912afc6511c8e8ea77525ef59a534ea7810",
-  "released_at": "2026-12-14T11:25:57.572Z"
+  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.22.apk",
+  "apk_version": "2.8.22-v2",
+  "apk_filename": "POSKasir-V2-v2.8.22.apk",
+  "apk_sha256": "6aef25ddb801bb096033f19ee80dfb7959bf070ecf6bd411cf05cdde09adde79",
+  "released_at": "2026-12-14T13:00:31.706Z"
 }
