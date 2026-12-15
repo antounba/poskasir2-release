@@ -116,9 +116,9 @@ VALID_PRICING_MODES = {"Berdasarkan Satuan", "Berdasarkan Jumlah", "Level Harga"
 
 
 def _normalize_pricing_mode(raw: str | None, *, is_jasa: bool = False) -> str:
-    if is_jasa:
-        return "Berdasarkan Satuan"
     cleaned = (raw or "").strip()
+    if is_jasa:
+        return "Berdasarkan Jumlah" if cleaned == "Berdasarkan Jumlah" else "Berdasarkan Satuan"
     if cleaned in VALID_PRICING_MODES:
         return cleaned
     return "Berdasarkan Satuan"
@@ -188,7 +188,14 @@ def get_all_products(db: Session, branch_id: int) -> list[dict]:
 
         raw_prod_mode = (prod.tipe_harga or "").strip()
         if (prod.tipe_item or "").strip().lower() == "jasa":
-            product_price_type = "Berdasarkan Satuan"
+            if raw_prod_mode == "Berdasarkan Jumlah":
+                product_price_type = "Berdasarkan Jumlah"
+            elif raw_prod_mode == "Berdasarkan Satuan":
+                product_price_type = "Berdasarkan Satuan"
+            elif any(p["tipe_harga"] == "Berdasarkan Jumlah" for p in item_prices):
+                product_price_type = "Berdasarkan Jumlah"
+            else:
+                product_price_type = "Berdasarkan Satuan"
         elif raw_prod_mode in VALID_PRICING_MODES:
             product_price_type = raw_prod_mode
         elif any(p["tipe_harga"] == "Berdasarkan Jumlah" for p in item_prices):
@@ -507,7 +514,7 @@ def datasheet_row_update(
     prod.stok_minimal = stok_minimal
     if payload.get("tipe_harga") is not None:
         prod.tipe_harga = _normalize_pricing_mode(payload.get("tipe_harga"), is_jasa=(tipe_item == "Jasa"))
-    elif tipe_item == "Jasa":
+    elif tipe_item == "Jasa" and prod.tipe_harga == "Level Harga":
         prod.tipe_harga = "Berdasarkan Satuan"
 
     unit_id = payload.get("unit_id")

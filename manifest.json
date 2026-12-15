@@ -1,14 +1,14 @@
 {
-  "version": "2.8.22-v2",
-  "latest_version": "2.8.22-v2",
-  "notes": "v2.8.22-v2: Enter di modal Tarik QRIS langsung Buat QRIS & kirim ke Layar 2, pengaturan Konfirmasi Masuk Webhook/API QRIS seragam (BRI, DANA, dll.), Pengaturan 3 QRIS dinamis multi-penyedia (DANA, BRI, Midtrans, ShopeePay, Xendit, dll.) + simulator Sandbox & Production, semua tab Pengaturan collapsible di HP/Tablet, serta APK Android v2.8.22-v2.",
-  "release_notes": "v2.8.22-v2: Enter di modal Tarik QRIS langsung Buat QRIS & kirim ke Layar 2, pengaturan Konfirmasi Masuk Webhook/API QRIS seragam (BRI, DANA, dll.), Pengaturan 3 QRIS dinamis multi-penyedia (DANA, BRI, Midtrans, ShopeePay, Xendit, dll.) + simulator Sandbox & Production, semua tab Pengaturan collapsible di HP/Tablet, serta APK Android v2.8.22-v2.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.22-v2.zip",
-  "sha256": "b57e373024bde327f27016e491f78a4a2704c378a9bbdd1d827642e61a270d0f",
+  "version": "2.8.23-v2",
+  "latest_version": "2.8.23-v2",
+  "notes": "v2.8.23-v2: Item Mahir reset Min Qty ke 1 saat satuan tier berbeda & Jasa mendukung Berdasarkan Jumlah (tanpa Level Harga), penyederhanaan header/filter HP & Tablet untuk Master Data, Riwayat Transaksi, QRIS & Pembelian, logo Login otomatis memakai logo toko saat online (fallback ikon saat offline), serta APK Android v2.8.23-v2.",
+  "release_notes": "v2.8.23-v2: Item Mahir reset Min Qty ke 1 saat satuan tier berbeda & Jasa mendukung Berdasarkan Jumlah (tanpa Level Harga), penyederhanaan header/filter HP & Tablet untuk Master Data, Riwayat Transaksi, QRIS & Pembelian, logo Login otomatis memakai logo toko saat online (fallback ikon saat offline), serta APK Android v2.8.23-v2.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.23-v2.zip",
+  "sha256": "2ffcf9df7cf2220de183d792aad56e3520d8221e58243f8a366d4e70e0927153",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.22.apk",
-  "apk_version": "2.8.22-v2",
-  "apk_filename": "POSKasir-V2-v2.8.22.apk",
-  "apk_sha256": "6aef25ddb801bb096033f19ee80dfb7959bf070ecf6bd411cf05cdde09adde79",
-  "released_at": "2026-12-14T13:00:31.706Z"
+  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.23.apk",
+  "apk_version": "2.8.23-v2",
+  "apk_filename": "POSKasir-V2-v2.8.23.apk",
+  "apk_sha256": "ffe5ceeb99e6f21c8faf09c27ecdd5ed5a3ee5b88a3bd8c0850f7f4bf1bdc378",
+  "released_at": "2026-12-15T03:10:31.001Z"
 }
