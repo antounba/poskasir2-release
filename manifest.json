@@ -1,14 +1,14 @@
 {
-  "version": "2.8.23-v2",
-  "latest_version": "2.8.23-v2",
-  "notes": "v2.8.23-v2: Item Mahir reset Min Qty ke 1 saat satuan tier berbeda & Jasa mendukung Berdasarkan Jumlah (tanpa Level Harga), penyederhanaan header/filter HP & Tablet untuk Master Data, Riwayat Transaksi, QRIS & Pembelian, logo Login otomatis memakai logo toko saat online (fallback ikon saat offline), serta APK Android v2.8.23-v2.",
-  "release_notes": "v2.8.23-v2: Item Mahir reset Min Qty ke 1 saat satuan tier berbeda & Jasa mendukung Berdasarkan Jumlah (tanpa Level Harga), penyederhanaan header/filter HP & Tablet untuk Master Data, Riwayat Transaksi, QRIS & Pembelian, logo Login otomatis memakai logo toko saat online (fallback ikon saat offline), serta APK Android v2.8.23-v2.",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.23-v2.zip",
-  "sha256": "2ffcf9df7cf2220de183d792aad56e3520d8221e58243f8a366d4e70e0927153",
+  "version": "2.8.24-v2",
+  "latest_version": "2.8.24-v2",
+  "notes": "v2.8.24-v2: Cetak Barcode (scan sama +qty, 5*scan, Tips Pemula), Panduan & Bantuan interaktif + ilustrasi layar bernomor di Sidebar, Dashboard Ikhtisar (masking nominal **** dengan ikon mata + verifikasi modal Cyber/Hacker System tanpa menyebut admin, serta Ranking Barang & Jasa Paling Laku), Tema Login default Hacker System + Wallpaper Login (aktif/nonaktif, preset & upload), serta APK Android v2.8.24-v2.",
+  "release_notes": "v2.8.24-v2: Cetak Barcode (scan sama +qty, 5*scan, Tips Pemula), Panduan & Bantuan interaktif + ilustrasi layar bernomor di Sidebar, Dashboard Ikhtisar (masking nominal **** dengan ikon mata + verifikasi modal Cyber/Hacker System tanpa menyebut admin, serta Ranking Barang & Jasa Paling Laku), Tema Login default Hacker System + Wallpaper Login (aktif/nonaktif, preset & upload), serta APK Android v2.8.24-v2.",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.24-v2.zip",
+  "sha256": "a50fd009342136394c0e27d22a4491393ee9b4f1d385f167991b3a7b6a48b908",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.23.apk",
-  "apk_version": "2.8.23-v2",
-  "apk_filename": "POSKasir-V2-v2.8.23.apk",
-  "apk_sha256": "ffe5ceeb99e6f21c8faf09c27ecdd5ed5a3ee5b88a3bd8c0850f7f4bf1bdc378",
-  "released_at": "2026-12-15T03:10:31.001Z"
+  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.24.apk",
+  "apk_version": "2.8.24-v2",
+  "apk_filename": "POSKasir-V2-v2.8.24.apk",
+  "apk_sha256": "0da7c5462f7e4cb5c058c08c69a64f336eb166f5e6c2c2248f1df043d5862c3e",
+  "released_at": "2026-12-16T03:51:57.181Z"
 }

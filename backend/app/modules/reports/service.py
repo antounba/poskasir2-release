@@ -48,6 +48,7 @@ def build_sales_report(
     product_ids = {d.product_id for s in sales for d in s.details}
     prod_map: dict[int, ItemProduct] = {}
     default_hpp_map: dict[int, Decimal] = {}
+    default_unit_name_map: dict[int, str] = {}
     if product_ids:
         for prod in db.scalars(select(ItemProduct).where(ItemProduct.id.in_(product_ids))).all():
             prod_map[prod.id] = prod
@@ -59,6 +60,8 @@ def build_sales_report(
         for u in units:
             if u.product_id not in default_hpp_map:
                 default_hpp_map[u.product_id] = u.harga_pokok or Decimal("0.00")
+            if u.product_id not in default_unit_name_map and u.nama_satuan:
+                default_unit_name_map[u.product_id] = u.nama_satuan
 
     bucket_fmt = "%Y-%m" if period == "yearly" else "%Y-%m-%d"
     series_map: dict[str, dict] = defaultdict(
@@ -77,6 +80,7 @@ def build_sales_report(
     total_discount = 0.0
     total_cost = 0.0
     total_missing = 0
+    product_stats: dict[int, dict] = {}
 
     for sale in sales:
         bucket_key = (sale.created_at or s_dt).strftime(bucket_fmt)
@@ -85,17 +89,46 @@ def build_sales_report(
 
         sale_cost = 0.0
         missing_lines = 0
+        seen_products_in_sale: set[int] = set()
         for det in sale.details:
             prod = prod_map.get(det.product_id)
+            qty_line = max(0, int(det.qty or 0))
+            conv_line = max(1, int(det.konversi or 1))
+            base_qty_line = qty_line * conv_line
+            line_rev = float(det.subtotal or 0)
+            if line_rev <= 0 and qty_line > 0:
+                line_rev = float(det.harga_satuan or 0) * qty_line
+
+            if det.product_id not in product_stats:
+                product_stats[det.product_id] = {
+                    "product_id": det.product_id,
+                    "kode_item": (prod.kode_item if prod else "") or f"ID-{det.product_id}",
+                    "nama_item": (prod.nama_item if prod else "") or f"Produk #{det.product_id}",
+                    "tipe_item": (prod.tipe_item if prod and prod.tipe_item else "Barang"),
+                    "jenis": (prod.jenis if prod and prod.jenis else ""),
+                    "satuan": default_unit_name_map.get(det.product_id) or (det.unit_name or "Pcs"),
+                    "total_qty": 0,
+                    "total_base_qty": 0,
+                    "total_revenue": 0.0,
+                    "transaction_count": 0,
+                }
+            st = product_stats[det.product_id]
+            st["total_qty"] += qty_line
+            st["total_base_qty"] += base_qty_line
+            st["total_revenue"] = round(st["total_revenue"] + line_rev, 2)
+            if det.product_id not in seen_products_in_sale:
+                seen_products_in_sale.add(det.product_id)
+                st["transaction_count"] += 1
+
             if prod is not None and (prod.tipe_item or "").strip().lower() == "jasa":
                 continue
             if det.harga_pokok_snapshot is not None:
                 unit_cost = float(det.harga_pokok_snapshot)
             else:
-                unit_cost = float(default_hpp_map.get(det.product_id, Decimal("0.00"))) * max(1, int(det.konversi or 1))
+                unit_cost = float(default_hpp_map.get(det.product_id, Decimal("0.00"))) * conv_line
             if unit_cost <= 0:
                 missing_lines += 1
-            sale_cost += unit_cost * int(det.qty or 0)
+            sale_cost += unit_cost * qty_line
 
         b = series_map[bucket_key]
         b["transaction_count"] += 1
@@ -112,6 +145,11 @@ def build_sales_report(
         total_missing += missing_lines
 
     series = [{"period": k, **v} for k, v in sorted(series_map.items())]
+    top_products = sorted(
+        product_stats.values(),
+        key=lambda item: (item["total_base_qty"], item["total_revenue"], item["transaction_count"]),
+        reverse=True,
+    )[:50]
     return {
         "summary": {
             "transaction_count": total_tx,
@@ -122,4 +160,5 @@ def build_sales_report(
             "missing_cost_lines": total_missing,
         },
         "series": series,
+        "top_products": top_products,
     }
