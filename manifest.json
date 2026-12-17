@@ -1,14 +1,14 @@
 {
-  "version": "2.8.25-v2",
-  "latest_version": "2.8.25-v2",
-  "notes": "Auto-pagination panah pencarian barang, tombol pembayaran tema hacker system, modal printer responsif 2 kolom & collapsible, modal keluar hacker system",
-  "release_notes": "Auto-pagination panah pencarian barang, tombol pembayaran tema hacker system, modal printer responsif 2 kolom & collapsible, modal keluar hacker system",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.25-v2.zip",
-  "sha256": "5464bcdb1e0af4399ac84221edff312997c1577d93206a72ec55d57c87057412",
+  "version": "2.8.26-v2",
+  "latest_version": "2.8.26-v2",
+  "notes": "Desain Nota Office multi-halaman (auto-pagination, footer nomor halaman, tanda tangan lega, garis header tabel solid, simulasi multi-hal di Desain Struk)",
+  "release_notes": "Desain Nota Office multi-halaman (auto-pagination, footer nomor halaman, tanda tangan lega, garis header tabel solid, simulasi multi-hal di Desain Struk)",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.26-v2.zip",
+  "sha256": "bf7e9776f4823b82be14b3be8973e279d900bd24241f3f8eefb7d2aeba11ac7c",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.25.apk",
-  "apk_version": "2.8.25-v2",
-  "apk_filename": "POSKasir-V2-v2.8.25.apk",
-  "apk_sha256": "9eacd1e58dc226ad7cdce0b0865b958dd2b2add5f4d4b400adb88c7820f07483",
-  "released_at": "2026-12-16T10:23:00.976Z"
+  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.26.apk",
+  "apk_version": "2.8.26-v2",
+  "apk_filename": "POSKasir-V2-v2.8.26.apk",
+  "apk_sha256": "50f35e6ee5eafcf8995553d8e62dc4feb6097b7b90292148362529968da49af8",
+  "released_at": "2026-12-17T07:39:34.142Z"
 }
