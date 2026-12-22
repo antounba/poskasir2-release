@@ -1,0 +1,14 @@
+{
+  "name": "pos-wa-gateway",
+  "version": "1.0.0",
+  "description": "Built-in lightweight WhatsApp Gateway for POSKasir V2 (Baileys)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

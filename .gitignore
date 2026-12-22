@@ -8,6 +8,9 @@
 *.local
 .venv/
 backend/.venv/
+pos-wa-gateway/node_modules/
+pos-wa-gateway/auth_info/
+backend/wa_gateway_config.json
 node_modules/
 */node_modules/
 backend/uploads/

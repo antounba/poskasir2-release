@@ -23,14 +23,47 @@ def _dec(val, default: str = "0.00") -> Decimal:
 
 
 def _parse_tx_dt(raw: str | None) -> datetime:
+    now_local = datetime.now().astimezone()
     if not raw or not str(raw).strip():
-        return datetime.now(timezone.utc)
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(str(raw).strip(), fmt).replace(tzinfo=timezone.utc)
-        except ValueError:
-            continue
-    return datetime.now(timezone.utc)
+        return now_local.astimezone(timezone.utc)
+    text = str(raw).strip()
+    # 1. ISO 8601 lengkap (termasuk Z atau offset +07:00)
+    try:
+        iso_candidate = text.replace("Z", "+00:00")
+        if "T" in iso_candidate or "+" in iso_candidate[10:] or "-" in iso_candidate[10:]:
+            parsed = datetime.fromisoformat(iso_candidate)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=now_local.tzinfo)
+            return parsed.astimezone(timezone.utc)
+    except ValueError:
+        pass
+    # 2. Format tanggal + jam lokal ("YYYY-MM-DD HH:MM:SS")
+    try:
+        parsed_dt = datetime.strptime(text, "%Y-%m-%d %H:%M:%S")
+        return parsed_dt.replace(tzinfo=now_local.tzinfo).astimezone(timezone.utc)
+    except ValueError:
+        pass
+    # 3. Format tanggal saja ("YYYY-MM-DD") -> gabungkan dengan jam lokal saat ini agar jam tidak selalu 07:00
+    try:
+        parsed_date = datetime.strptime(text, "%Y-%m-%d")
+        combined = parsed_date.replace(
+            hour=now_local.hour,
+            minute=now_local.minute,
+            second=now_local.second,
+            tzinfo=now_local.tzinfo,
+        )
+        return combined.astimezone(timezone.utc)
+    except ValueError:
+        pass
+    return now_local.astimezone(timezone.utc)
+
+
+def _format_dt_iso(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc).isoformat()
+    return dt.astimezone(timezone.utc).isoformat()
 
 
 def list_purchases(db: Session, branch_id: int, start_date: str | None = None, end_date: str | None = None) -> list[dict]:
@@ -41,8 +74,9 @@ def list_purchases(db: Session, branch_id: int, start_date: str | None = None, e
         .order_by(desc(Purchase.created_at), desc(Purchase.id))
     )
     if start_date and end_date:
-        s_dt = datetime.strptime(start_date.strip(), "%Y-%m-%d").replace(hour=0, minute=0, second=0, tzinfo=timezone.utc)
-        e_dt = datetime.strptime(end_date.strip(), "%Y-%m-%d").replace(hour=23, minute=59, second=59, tzinfo=timezone.utc)
+        local_tz = datetime.now().astimezone().tzinfo
+        s_dt = datetime.strptime(start_date.strip(), "%Y-%m-%d").replace(hour=0, minute=0, second=0, tzinfo=local_tz).astimezone(timezone.utc)
+        e_dt = datetime.strptime(end_date.strip(), "%Y-%m-%d").replace(hour=23, minute=59, second=59, tzinfo=local_tz).astimezone(timezone.utc)
         stmt = stmt.where(Purchase.created_at >= s_dt, Purchase.created_at <= e_dt)
 
     rows = db.execute(stmt).all()
@@ -55,7 +89,7 @@ def list_purchases(db: Session, branch_id: int, start_date: str | None = None, e
             "supplier_name": sup_name or "Non Supplier / Umum",
             "total_amount": f"{p.total_amount:.2f}",
             "notes": p.notes,
-            "created_at": p.created_at.isoformat() if p.created_at else None,
+            "created_at": _format_dt_iso(p.created_at),
         }
         for p, sup_name in rows
     ]
@@ -231,6 +265,8 @@ def update_purchase(db: Session, purchase_id: int, payload: dict, branch_id: int
 
     purchase.supplier_id = int(payload["supplier_id"]) if payload.get("supplier_id") else None
     purchase.notes = payload.get("notes")
+    if payload.get("transaction_date"):
+        purchase.created_at = _parse_tx_dt(payload.get("transaction_date"))
     computed_total = _apply_purchase_items(
         db,
         purchase=purchase,

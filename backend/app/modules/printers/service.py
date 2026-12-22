@@ -602,9 +602,33 @@ def build_thermal_receipt_bytes(
 
 
 async def send_whatsapp_fonnte(db: Session, *, target_phone: str, message: str, token_override: str | None = None) -> dict[str, Any]:
+    from app.modules.whatsapp_bot.gateway_config import get_wa_gateway_config
+
     phone = re.sub(r"[^0-9+]", "", (target_phone or "").strip())
     if not phone or not (message or "").strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Nomor WhatsApp dan pesan wajib diisi."})
+
+    gw_cfg = get_wa_gateway_config()
+    if gw_cfg.get("mode") == "local" and not (token_override or "").strip():
+        local_url = gw_cfg.get("local_url", "http://127.0.0.1:5200").rstrip("/")
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.post(
+                    f"{local_url}/send",
+                    json={"target": phone, "message": message},
+                )
+                data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {"raw": resp.text}
+        except httpx.ConnectError:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"success": False, "message": f"Server WhatsApp Lokal ({local_url}) belum berjalan. Jalankan pos-wa-gateway\\start-wa-gateway.bat terlebih dahulu."},
+            )
+        if resp.status_code >= 400 or (isinstance(data, dict) and data.get("ok") is False):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"success": False, "message": (data.get("message") if isinstance(data, dict) else None) or "Gagal mengirim pesan via Server WhatsApp Lokal."},
+            )
+        return data
 
     token = (token_override or "").strip()
     if not token:
