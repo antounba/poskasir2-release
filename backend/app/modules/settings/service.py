@@ -32,6 +32,15 @@ def _mask_secret(value: str | None) -> str | None:
     return f"{value[:2]}****{value[-2:]}"
 
 
+def _get_wa_gateway_fields() -> tuple[str, str]:
+    try:
+        from app.modules.whatsapp_bot.gateway_config import get_wa_gateway_config
+        cfg = get_wa_gateway_config()
+        return str(cfg.get("mode") or "fonnte"), str(cfg.get("local_url") or "http://127.0.0.1:5200")
+    except Exception:
+        return "fonnte", "http://127.0.0.1:5200"
+
+
 def serialize_settings(row: Setting | None) -> dict | None:
     """Serialize store settings while strictly withholding sensitive secrets."""
     if row is None:
@@ -58,6 +67,8 @@ def serialize_settings(row: Setting | None) -> dict | None:
         "google_drive_last_backup_at": row.google_drive_last_backup_at.isoformat() if row.google_drive_last_backup_at else None,
         "has_fonnte_token": bool(row.fonnte_token),
         "fonnte_token_masked": _mask_secret(row.fonnte_token),
+        "wa_gateway_mode": _get_wa_gateway_fields()[0],
+        "wa_gateway_local_url": _get_wa_gateway_fields()[1],
         "has_google_client_secret": bool(row.google_client_secret),
         "has_google_token_encryption_key": bool(row.google_token_encryption_key),
         "created_at": row.created_at.isoformat() if row.created_at else None,

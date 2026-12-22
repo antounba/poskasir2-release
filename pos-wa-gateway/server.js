@@ -5,14 +5,16 @@ const fs = require('fs');
 const path = require('path');
 const pino = require('pino');
 const QRCode = require('qrcode');
-const {
-    default: makeWASocket,
-    useMultiFileAuthState,
-    DisconnectReason,
-    fetchLatestBaileysVersion
-} = require('@whiskeysockets/baileys');
 
-const PORT = Number(process.env.WA_GATEWAY_PORT || 5200);
+let baileysMod = null;
+async function loadBaileys() {
+    if (!baileysMod) {
+        baileysMod = await import('@whiskeysockets/baileys');
+    }
+    return baileysMod;
+}
+
+const PORT = Number(process.env.WA_GATEWAY_PORT || 5250);
 const HOST = process.env.WA_GATEWAY_HOST || '0.0.0.0';
 const AUTH_DIR = path.join(__dirname, 'auth_info');
 
@@ -77,6 +79,9 @@ async function startSocket({ fresh = false } = {}) {
         try {
             updateState({ status: 'connecting', lastError: '', qrDataUrl: '' });
             fs.mkdirSync(AUTH_DIR, { recursive: true });
+            const baileys = await loadBaileys();
+            const makeWASocket = baileys.default || baileys.makeWASocket;
+            const { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion, Browsers } = baileys;
             const { state: authState, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
             let version;
             try {
@@ -92,7 +97,7 @@ async function startSocket({ fresh = false } = {}) {
                 version,
                 logger,
                 printQRInTerminal: false,
-                browser: ['POSKasir V2', 'Desktop', '2.8'],
+                browser: Browsers ? Browsers.ubuntu('Chrome') : ['Chrome', 'Desktop', '1.0.0'],
                 syncFullHistory: false,
                 markOnlineOnConnect: false
             });
@@ -276,10 +281,25 @@ const server = http.createServer(async (req, res) => {
             if (!sock || state.status !== 'connected') {
                 return sendJson(res, 503, { ok: false, message: 'Server WhatsApp lokal belum terhubung. Silakan scan QR di Pengaturan Toko terlebih dahulu.' });
             }
-            const jid = `${target}@s.whatsapp.net`;
+            let jid = `${target}@s.whatsapp.net`;
+            try {
+                if (typeof sock.onWhatsApp === 'function') {
+                    const checked = await sock.onWhatsApp(target);
+                    const first = Array.isArray(checked) ? checked[0] : null;
+                    if (first && first.exists === false) {
+                        return sendJson(res, 400, { ok: false, message: `Nomor ${target} tidak terdaftar di WhatsApp.` });
+                    }
+                    if (first && first.jid) {
+                        jid = first.jid;
+                    }
+                }
+            } catch (checkErr) {
+                console.warn('[WA-GW] onWhatsApp check skipped:', checkErr?.message || checkErr);
+            }
             await sock.sendMessage(jid, { text: message });
-            return sendJson(res, 200, { ok: true, message: 'Pesan WhatsApp berhasil dikirim!', target });
+            return sendJson(res, 200, { ok: true, message: 'Pesan WhatsApp berhasil dikirim!', target, jid });
         } catch (err) {
+            console.error('[WA-GW] Gagal sendMessage:', err);
             return sendJson(res, 500, { ok: false, message: err.message || 'Gagal mengirim pesan WhatsApp.' });
         }
     }
