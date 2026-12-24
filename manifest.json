@@ -1,14 +1,14 @@
 {
-  "version": "2.8.28-v2",
-  "latest_version": "2.8.28-v2",
-  "notes": "v2.8.28-v2: UI WhatsApp Gateway 3 kolom ringkas (Mode 1 & Mode 2), preset Localhost/Server Production, kartu status koneksi animasi, konfirmasi pindah mode + badge WA aktif, penggalan Account Token Fonnte, dan upgrade Baileys v7.3.0 (perbaikan bad-request kirim WA)",
-  "release_notes": "v2.8.28-v2: UI WhatsApp Gateway 3 kolom ringkas (Mode 1 & Mode 2), preset Localhost/Server Production, kartu status koneksi animasi, konfirmasi pindah mode + badge WA aktif, penggalan Account Token Fonnte, dan upgrade Baileys v7.3.0 (perbaikan bad-request kirim WA)",
-  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.28-v2.zip",
-  "sha256": "f89e6ac16e7f317e2cda607836118ecb492cfd7d31268b5721cb1952e341bb40",
+  "version": "2.8.29-v2",
+  "latest_version": "2.8.29-v2",
+  "notes": "v2.8.29-v2: Perbaikan bug lisensi tersuspend saat update (Machine ID permanen berbasis Windows MachineGuid / Linux machine-id, pertahankan Machine ID aktif saat update, bedakan pesan perangkat tidak sesuai vs suspend) + ikon aplikasi Android POSKasir",
+  "release_notes": "v2.8.29-v2: Perbaikan bug lisensi tersuspend saat update (Machine ID permanen berbasis Windows MachineGuid / Linux machine-id, pertahankan Machine ID aktif saat update, bedakan pesan perangkat tidak sesuai vs suspend) + ikon aplikasi Android POSKasir",
+  "download_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/poskasir2-v2.8.29-v2.zip",
+  "sha256": "16ff571888c7db2009d1f0a256b771b184841bbc295467c142ef70ac26059979",
   "wizard_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/installer/windows/Setup-POSKasir-V2.exe",
-  "released_at": "2026-12-24T02:06:45.948Z",
-  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.28.apk",
-  "apk_version": "2.8.28-v2",
-  "apk_filename": "POSKasir-V2-v2.8.28.apk",
-  "apk_sha256": "b23c1392186e029a7e3f66f70702f1621f9286f089bebf45c2a8a0d752cb075a"
+  "released_at": "2026-12-24T02:12:47.976Z",
+  "apk_url": "https://raw.githubusercontent.com/antounba/poskasir2-release/main/apk/POSKasir-V2-v2.8.29.apk",
+  "apk_version": "2.8.29-v2",
+  "apk_filename": "POSKasir-V2-v2.8.29.apk",
+  "apk_sha256": "90f337ef30b3a1162a9e116c5f4b64a3e18e318e9ddf33e2d7ce19825a338c64"
 }

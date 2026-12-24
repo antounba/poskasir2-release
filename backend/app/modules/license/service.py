@@ -4,6 +4,8 @@ import base64
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 import json
+import os
+from pathlib import Path
 import platform
 import socket
 from typing import Any
@@ -34,20 +36,65 @@ def _b64url_decode(segment: str) -> bytes:
     return base64.urlsafe_b64decode(padded.encode("ascii"))
 
 
+def _get_stable_hardware_id() -> str:
+    """Read a persistent OS-level machine identifier that does not change across restarts or NIC changes."""
+    if os.name == "nt":
+        try:
+            import winreg  # type: ignore
+
+            access = winreg.KEY_READ | getattr(winreg, "KEY_WOW64_64KEY", 0)
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography", 0, access) as key:
+                val, _ = winreg.QueryValueEx(key, "MachineGuid")
+                cleaned = str(val or "").strip().lower()
+                if cleaned:
+                    return f"win-guid:{cleaned}"
+        except Exception:
+            pass
+    else:
+        for candidate in (
+            Path("/etc/machine-id"),
+            Path("/var/lib/dbus/machine-id"),
+            Path("/sys/class/dmi/id/product_uuid"),
+        ):
+            try:
+                if candidate.is_file():
+                    cleaned = candidate.read_text(encoding="utf-8", errors="ignore").strip().lower()
+                    if cleaned:
+                        return f"unix-id:{cleaned}"
+            except Exception:
+                pass
+    return f"node:{uuid.getnode():012x}"
+
+
 def get_machine_id() -> str:
-    """Compute deterministic POS-XXXX-XXXX-XXXX fingerprint."""
+    """Compute deterministic POS-XXXX-XXXX-XXXX fingerprint using a stable OS hardware ID."""
     settings = get_settings()
     raw = "|".join(
         [
             socket.gethostname(),
             platform.system(),
             platform.machine(),
-            f"{uuid.getnode():012x}",
+            _get_stable_hardware_id(),
             settings.LICENSE_MACHINE_SEED or "",
         ]
     )
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest().upper()
     return f"POS-{digest[:4]}-{digest[4:8]}-{digest[8:12]}"
+
+
+def _resolve_effective_machine_id(row: AppLicense | None) -> str:
+    """Preserve already-activated bound machine_id so existing installs never break on update."""
+    stable_id = get_machine_id()
+    if row is None:
+        return stable_id
+    stored_id = str(row.machine_id or "").strip().upper()
+    if stored_id and row.license_key and row.status in {"active", "suspended"}:
+        try:
+            verify_offline_license_token(row.license_key, machine_id=stored_id)
+            return stored_id
+        except HTTPException:
+            pass
+    return stable_id
 
 
 def verify_offline_license_token(
@@ -121,8 +168,8 @@ def _ensure_license_record(db: Session) -> AppLicense:
 def evaluate_license_state(db: Session) -> dict[str, Any]:
     """Compute current license state without ever failing open."""
     settings = get_settings()
-    machine_id = get_machine_id()
     row = _ensure_license_record(db)
+    machine_id = _resolve_effective_machine_id(row)
     today = datetime.now(timezone.utc).date()
     online_configured = bool(settings.LICENSE_SERVER_URL)
 
@@ -252,11 +299,12 @@ async def sync_online_license(db: Session) -> dict[str, Any]:
     if not row.serial_key or not server_url:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"success": False, "message": "Sinkronisasi online tidak dikonfigurasi pada instalasi ini."})
 
+    effective_machine_id = _resolve_effective_machine_id(row)
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(
                 f"{server_url}/api/licenses/verify",
-                json={"serial_key": row.serial_key, "machine_id": get_machine_id()},
+                json={"serial_key": row.serial_key, "machine_id": effective_machine_id},
             )
             data = resp.json()
     except Exception as exc:
@@ -264,10 +312,21 @@ async def sync_online_license(db: Session) -> dict[str, Any]:
 
     row.last_online_check = datetime.now(timezone.utc)
     if resp.status_code == 403 or data.get("active") is False:
-        row.status = "suspended"
+        server_msg = str(data.get("message") or "").strip()
+        lower_msg = server_msg.lower()
+        is_machine_mismatch = ("perangkat tidak sesuai" in lower_msg) or ("machine" in lower_msg)
+        if not is_machine_mismatch:
+            row.status = "suspended"
         db.commit()
         state = evaluate_license_state(db)
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"success": False, "message": "Lisensi disuspensi oleh server.", "data": state})
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "success": False,
+                "message": server_msg or "Lisensi disuspensi oleh server.",
+                "data": state,
+            },
+        )
 
     if resp.status_code >= 400 or not data.get("success"):
         db.commit()
